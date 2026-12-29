@@ -122,7 +122,7 @@ const UserConfigModal = ({ isOpen, onClose, onAddUser, onEditUser, onDeleteUser,
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50 animate-fadeIn">
+    <div className="fixed inset-0 bg-black/50 flex justify-center items-center z-50 animate-fadeIn">
       <div
         className={`rounded-lg shadow-lg w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 transition-colors 
           ${darkMode ? 'bg-gray-900 text-gray-100' : 'bg-white text-gray-900'}`}

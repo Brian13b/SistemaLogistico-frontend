@@ -5,7 +5,7 @@ import FacturaFormModal from '../features/facturacion/FacturaFormModal';
 import CobroModal from '../features/facturacion/CobroModal';
 import EmisorModal from '../features/facturacion/EmisorModal';
 import { facturacionService } from '../services/FacturacionService';
-import { FaFilePdf, FaSearch, FaTimes } from 'react-icons/fa';
+import { FaBuilding, FaFilePdf, FaSearch, FaTimes } from 'react-icons/fa';
 import { Pagination } from '../components/common/Paginacion';
 
 // Fecha local en formato AAAAMMDD, igual que la que guarda el servidor
@@ -118,7 +118,10 @@ export default function Facturacion() {
         await facturacionService.descargarFactura(factura.id, factura.numero);
         showSuccess('Factura descargada correctamente');
     } catch (error) {
-        showError('Error al descargar la factura');
+        // La respuesta llega como archivo: hay que leerla para ver el motivo
+        let motivo;
+        try { motivo = JSON.parse(await error.response.data.text()).detail; } catch { /* sin detalle */ }
+        showError(motivo || 'Error al descargar la factura');
     }
   };
 
@@ -157,15 +160,24 @@ export default function Facturacion() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className={`text-3xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-          Facturación
-        </h1>
-        <p className={`${darkMode ? 'text-gray-300' : 'text-gray-600'} mt-1`}>
-          Gestión de facturas electrónicas integradas con AFIP/ARCA
-        </p>
-        <button type="button" onClick={() => setVerEmisor(true)} className="mt-2 text-sm text-blue-600 hover:underline">
-          Datos de mi empresa
+      <div className="flex flex-wrap justify-between items-center gap-3">
+        <div>
+          <h1 className={`text-3xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
+            Facturación
+          </h1>
+          <p className={`${darkMode ? 'text-gray-300' : 'text-gray-600'} mt-1`}>
+            Gestión de facturas electrónicas integradas con AFIP/ARCA
+          </p>
+        </div>
+        <button type="button" onClick={() => setVerEmisor(true)}
+          className={`flex items-center gap-3 px-4 py-2 rounded-lg border shadow-sm text-left transition-colors ${darkMode ? 'bg-gray-800 border-gray-700 hover:border-yellow-500' : 'bg-white border-gray-200 hover:border-blue-500'}`}>
+          <span className={`p-2 rounded-lg ${darkMode ? 'bg-yellow-500 text-gray-900' : 'bg-blue-600 text-white'}`}>
+            <FaBuilding size={18} />
+          </span>
+          <span>
+            <span className={`block font-semibold ${darkMode ? 'text-white' : 'text-gray-900'}`}>Datos de mi empresa</span>
+            <span className={`block text-xs ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>Se imprimen en tus facturas</span>
+          </span>
         </button>
       </div>
 

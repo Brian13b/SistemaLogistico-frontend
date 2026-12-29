@@ -332,7 +332,7 @@ export default function FacturaFormModal({ isOpen, onClose }) {
   const labelClass = `block text-sm font-medium mb-1 ${darkMode ? 'text-gray-300' : 'text-gray-700'}`;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
       <div className={`${darkMode ? 'bg-gray-800' : 'bg-white'} rounded-lg shadow-xl w-full max-w-5xl max-h-[95vh] overflow-y-auto m-4`}>
         <div className={`p-4 border-b ${darkMode ? 'border-gray-700' : 'border-gray-200'}`}>
           <div className="flex justify-between items-center">
@@ -432,7 +432,7 @@ export default function FacturaFormModal({ isOpen, onClose }) {
               </div>
 
               {/* CALCULADORA DE ÍTEMS */}
-              <div className={`p-4 rounded border-2 border-blue-500 ${darkMode ? 'bg-blue-900 bg-opacity-20' : 'bg-blue-50'}`}>
+              <div className={`p-4 rounded border-2 border-blue-500 ${darkMode ? 'bg-blue-900/20' : 'bg-blue-50'}`}>
                 <h3 className="text-md font-bold mb-3 text-blue-600">Detalle de Facturación</h3>
                 
                 <div className="mb-4">

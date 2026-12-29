@@ -48,7 +48,7 @@ const ConfirmDialog = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50">
+    <div className="fixed inset-0 bg-black/50 flex justify-center items-center z-50">
       <div className={`rounded-lg shadow-xl w-full max-w-md mx-4 ${
         darkMode ? 'bg-gray-800 text-gray-100' : 'bg-white text-gray-900'
       }`}>

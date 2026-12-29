@@ -21,7 +21,7 @@ function Modal({ isOpen, onClose, title, children }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto">
       {/* Fondo oscuro */}
-      <div className={`fixed inset-0 ${darkMode ? 'bg-gray-900 bg-opacity-50' : 'bg-gray-100 bg-opacity-50'}`} onClick={onClose}></div>
+      <div className={`fixed inset-0 bg-black/50`} onClick={onClose}></div>
 
       {/* Contenido del modal */}
       <div
