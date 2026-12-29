@@ -1,3 +1,6 @@
+import { FaEdit, FaPlus, FaSearch, FaTrash } from 'react-icons/fa';
+import DataTable from '../components/common/DataTable';
+import { Pagination } from '../components/common/Paginacion';
 import { useEffect, useState } from 'react';
 import { useTheme } from '../context/ThemeContext';
 import { useNotification } from '../context/NotificationContext';
@@ -14,12 +17,15 @@ const mensajeDe = (error, porDefecto) => {
   return Array.isArray(d) ? d.map((x) => x.msg).join(', ') : d || porDefecto;
 };
 
+const POR_PAGINA = 5;
+
 export default function Clientes() {
   const { darkMode } = useTheme();
   const { showSuccess, showError } = useNotification();
   const [clientes, setClientes] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [busqueda, setBusqueda] = useState('');
+  const [paginaActual, setPaginaActual] = useState(1);
   const [form, setForm] = useState(null); // null = modal cerrado
   const [guardando, setGuardando] = useState(false);
 
@@ -75,8 +81,30 @@ export default function Clientes() {
   const visibles = clientes.filter((c) =>
     [c.razon_social, c.nombre_comercial, c.cuit].some((v) => v?.toLowerCase().includes(texto)));
 
+  const totalPaginas = Math.max(1, Math.ceil(visibles.length / POR_PAGINA));
+  const pagina = Math.min(paginaActual, totalPaginas);
+  const icono = `p-1 rounded ${darkMode ? 'hover:bg-gray-700 text-yellow-500' : 'hover:bg-gray-200 text-blue-600'}`;
+
+  const filas = visibles.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA).map((c) => ({
+    id: c.id,
+    razon_social: c.razon_social + (c.activo ? '' : ' (inactivo)'),
+    cuit: c.cuit,
+    condicion: CONDICIONES_IVA[c.condicion_iva],
+    contacto: c.email || c.telefono || '-',
+    original: c,
+    acciones: (
+      <div className="flex items-center space-x-2">
+        <button type="button" title="Editar" aria-label="Editar" onClick={(e) => { e.stopPropagation(); setForm(c); }} className={icono}>
+          <FaEdit size={16} />
+        </button>
+        <button type="button" title="Eliminar" aria-label="Eliminar" onClick={(e) => { e.stopPropagation(); eliminar(c); }} className={icono}>
+          <FaTrash size={16} />
+        </button>
+      </div>
+    ),
+  }));
+
   const input = `w-full p-2 rounded border ${darkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-300 text-gray-900'}`;
-  const celda = `px-4 py-3 text-sm ${darkMode ? 'text-gray-300' : 'text-gray-700'}`;
 
   const campo = (name, etiqueta, extra = {}) => (
     <label className="block text-sm font-medium">
@@ -86,42 +114,46 @@ export default function Clientes() {
   );
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col md:flex-row justify-between gap-3">
-        <h1 className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>Clientes</h1>
-        <div className="flex gap-2">
-          <input type="search" aria-label="Buscar clientes" placeholder="Buscar por nombre o CUIT" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} className={input} />
-          <button onClick={() => setForm(VACIO)} className="px-4 py-2 rounded bg-blue-600 text-white hover:bg-blue-700 whitespace-nowrap">Nuevo cliente</button>
+    <div>
+      <div className="flex flex-wrap justify-between items-center gap-3 mb-6">
+        <h1 className="text-2xl font-bold">Gestión de Clientes</h1>
+        <button type="button" onClick={() => setForm(VACIO)}
+          className={`px-4 py-2 rounded flex items-center gap-2 ${darkMode ? 'bg-yellow-500 text-gray-900' : 'bg-blue-600 text-white'}`}>
+          <FaPlus /> Nuevo Cliente
+        </button>
+      </div>
+
+      <div className={`mb-6 p-4 rounded-lg shadow-md ${darkMode ? 'bg-gray-800' : 'bg-white'}`}>
+        <div className="relative max-w-md">
+          <FaSearch className={`absolute left-3 top-3 ${darkMode ? 'text-white' : 'text-gray-500'}`} />
+          <input type="text" aria-label="Buscar clientes" placeholder="Buscar clientes..." value={busqueda}
+            onChange={(e) => { setBusqueda(e.target.value); setPaginaActual(1); }}
+            className={`w-full pl-10 pr-4 py-2 rounded-lg ${darkMode ? 'bg-gray-700 text-white' : 'bg-gray-100 text-gray-800'}`} />
         </div>
       </div>
 
-      <div className={`overflow-x-auto rounded-lg border ${darkMode ? 'border-gray-700' : 'border-gray-200'}`}>
-        <table className="w-full">
-          <thead className={darkMode ? 'bg-gray-700' : 'bg-gray-100'}>
-            <tr>
-              {['Razón social', 'CUIT', 'Condición IVA', 'Contacto', 'Acciones'].map((t) => (
-                <th key={t} className={`${celda} text-left font-semibold`}>{t}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {visibles.map((c) => (
-              <tr key={c.id} className={`border-t ${darkMode ? 'border-gray-700' : 'border-gray-200'}`}>
-                <td className={celda}>{c.razon_social}{!c.activo && ' (inactivo)'}</td>
-                <td className={celda}>{c.cuit}</td>
-                <td className={celda}>{CONDICIONES_IVA[c.condicion_iva]}</td>
-                <td className={celda}>{c.email || c.telefono || '-'}</td>
-                <td className={celda}>
-                  <button onClick={() => setForm(c)} className="text-blue-600 hover:underline mr-3">Editar</button>
-                  <button onClick={() => eliminar(c)} className="text-red-600 hover:underline">Eliminar</button>
-                </td>
-              </tr>
-            ))}
-            {!visibles.length && (
-              <tr><td colSpan="5" className={`${celda} text-center py-8`}>{cargando ? 'Cargando...' : 'No hay clientes para mostrar.'}</td></tr>
-            )}
-          </tbody>
-        </table>
+      <div className={`rounded-lg overflow-hidden mb-6 shadow-md ${darkMode ? 'bg-gray-800' : 'bg-white'}`}>
+        {cargando ? (
+          <p className="p-4 flex justify-center">Cargando...</p>
+        ) : !filas.length ? (
+          <p className="p-4 text-center">No hay clientes para mostrar.</p>
+        ) : (
+          <>
+            <DataTable
+              columns={[
+                { header: 'Razón social', accessor: 'razon_social' },
+                { header: 'CUIT', accessor: 'cuit' },
+                { header: 'Condición IVA', accessor: 'condicion' },
+                { header: 'Contacto', accessor: 'contacto' },
+                { header: 'Acciones', accessor: 'acciones' },
+              ]}
+              data={filas}
+              onRowClick={(fila) => setForm(fila.original)}
+            />
+            <Pagination paginaActual={pagina} totalPaginas={totalPaginas} onPageChange={setPaginaActual}
+              totalItems={visibles.length} currentItems={filas} />
+          </>
+        )}
       </div>
 
       {form && (

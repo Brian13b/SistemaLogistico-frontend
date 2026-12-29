@@ -1,2 +1,18 @@
 @import "tailwindcss";
 @import "leaflet/dist/leaflet.css";
+
+/* Las clases dark: siguen el botón de tema de la app, no el del sistema operativo */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* En celular cada fila de una tabla se muestra como una tarjeta (ver useTablasMovil) */
+@media (max-width: 640px) {
+  table thead { display: none; }
+  table, table tbody, table tr, table td { display: block; width: 100%; }
+  table tr { padding: 0.5rem 0; border-bottom: 1px solid rgb(128 128 128 / 0.25); }
+  table td {
+    display: flex; justify-content: flex-end; flex-wrap: wrap; align-items: center; gap: 0.5rem;
+    padding: 0.25rem 1rem !important; text-align: right !important;
+    white-space: normal !important; overflow-wrap: anywhere;
+  }
+  table td[data-label]::before { content: attr(data-label); margin-right: auto; font-weight: 600; opacity: 0.65; text-align: left; }
+}

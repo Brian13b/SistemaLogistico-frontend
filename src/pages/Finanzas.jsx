@@ -126,7 +126,7 @@ export default function Finanzas() {
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-6">
+      <div className="flex flex-wrap justify-between items-center gap-3 mb-6">
         <h1 className="text-2xl font-bold">Caja y Finanzas</h1>
         <div className="flex gap-2">
           <button 
@@ -147,7 +147,7 @@ export default function Finanzas() {
       <ResumenPeriodo darkMode={darkMode} version={movimientos} />
 
       <div className={`mb-6 p-4 rounded-lg ${darkMode ? 'bg-gray-800' : 'bg-white'} shadow-md`}>
-        <div className="flex justify-between items-center">
+        <div className="flex flex-wrap justify-between items-center gap-3">
           <div className={`relative flex-grow max-w-md ${darkMode ? 'text-white' : 'text-gray-700'}`}>
             <FaSearch className={`absolute left-3 top-3 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`} />
             <input
@@ -174,7 +174,7 @@ export default function Finanzas() {
             )}
           </div>
 
-          <div className="relative ml-4">
+          <div className="relative sm:ml-4">
             <button
               onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
               className={`px-4 py-2 rounded flex items-center gap-2 transition-colors ${

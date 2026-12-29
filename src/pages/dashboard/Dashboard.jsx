@@ -475,7 +475,7 @@ export default function Dashboard({ userRole }) {
 
                       return (
                         <div key={index} className={`p-3 rounded-lg border-l-4 ${borderColor} ${bgColor}`}>
-                          <div className="flex justify-between items-center">
+                          <div className="flex flex-wrap justify-between items-center gap-3">
                             
                             {/* Lado Izquierdo */}
                             <div>

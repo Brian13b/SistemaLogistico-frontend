@@ -1,3 +1,4 @@
+import { SIN_FOTO } from '../../utils/avatar';
 import { useState, useEffect, useRef } from 'react';
 import Modal from '../../components/Modal';
 import { conductoresService } from '../../services/ConductoresService';
@@ -93,7 +94,7 @@ function ConductorModal({ isOpen, onClose, conductorId, darkMode }) {
           <div className="flex flex-col md:flex-row gap-6 items-center md:items-start">
             <div className="flex-shrink-0">
               <img
-                src={conductor.foto || "https://picsum.photos/200"} 
+                src={conductor.foto || SIN_FOTO} 
                 alt="Foto del conductor"
                 className="w-32 h-32 rounded-full object-cover border-2 border-gray-300"
               />

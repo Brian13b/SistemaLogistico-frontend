@@ -1,3 +1,4 @@
+import { SIN_FOTO } from '../../utils/avatar';
 import { useState, useEffect, useRef } from 'react';
 import Modal from '../../components/Modal';
 import { viajesService } from '../../services/ViajesService';
@@ -191,7 +192,7 @@ function ViajeModal({ isOpen, onClose, viajeId, darkMode }) {
               <div className="flex flex-col md:flex-row gap-4">
                 <div className="flex-shrink-0">
                   <img
-                    src={conductor.foto || "https://picsum.photos/200"} 
+                    src={conductor.foto || SIN_FOTO} 
                     alt="Foto del conductor"
                     className="w-16 h-16 rounded-full object-cover border-2 border-gray-300"
                   />
