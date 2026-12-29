@@ -4,6 +4,23 @@ import { conductoresService } from '../../services/ConductoresService';
 import { createConductor, updateConductor } from '../../store/conductoresSlice';
 import Modal from '../../components/Modal'; 
 import { useNotification } from '../../context/NotificationContext';
+
+// La foto se guarda dentro de la base: se achica antes de enviarla para que no pese megas
+const achicarImagen = (archivo, lado = 400) => new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(archivo);
+    const img = new Image();
+    img.onload = () => {
+        const escala = Math.min(1, lado / Math.max(img.width, img.height));
+        const lienzo = document.createElement('canvas');
+        lienzo.width = Math.round(img.width * escala);
+        lienzo.height = Math.round(img.height * escala);
+        lienzo.getContext('2d').drawImage(img, 0, 0, lienzo.width, lienzo.height);
+        URL.revokeObjectURL(url);
+        resolve(lienzo.toDataURL('image/jpeg', 0.8));
+    };
+    img.onerror = reject;
+    img.src = url;
+});
 
 function ConductorNuevoModal({ isOpen, onClose, conductorId, darkMode }) {
     const dispatch = useDispatch();
@@ -83,15 +100,12 @@ function ConductorNuevoModal({ isOpen, onClose, conductorId, darkMode }) {
     const handleImageChange = (e) => {
         const file = e.target.files[0];
         if (file) {
-            const reader = new FileReader();
-            reader.onloadend = () => {
-                setConductorData(prevData => ({
-                    ...prevData,
-                    foto: reader.result,
-                }));
-                setImagePreview(reader.result);
-            };
-            reader.readAsDataURL(file);
+            achicarImagen(file)
+                .then((foto) => {
+                    setConductorData(prevData => ({ ...prevData, foto }));
+                    setImagePreview(foto);
+                })
+                .catch(() => showError("No se pudo leer la imagen"));
         }
     };
 
@@ -108,10 +122,10 @@ function ConductorNuevoModal({ isOpen, onClose, conductorId, darkMode }) {
         try {
             setLoading(true);
             if (conductorId) {
-                await dispatch(updateConductor({ id: conductorId, conductorData: conductor })).unwrap();
+                await dispatch(updateConductor({ id: conductorId, conductorData: dataToSend })).unwrap();
                 showSuccess("Conductor actualizado correctamente");
             } else {
-                await dispatch(createConductor(conductor)).unwrap();
+                await dispatch(createConductor(dataToSend)).unwrap();
                 showSuccess("Conductor creado correctamente");
             }
             onClose();

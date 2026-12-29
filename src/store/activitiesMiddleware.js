@@ -144,7 +144,8 @@ const generateActivityDescription = (action, config) => {
       
     case 'viaje':
       if (type.includes('create')) {
-        return `Viaje ${payload?.codigo || payload?.id} creado de ${payload?.origen} a ${payload?.destino}`;
+        // La respuesta del servidor solo trae id y código: el recorrido sale de lo que se envió
+        return `Viaje ${payload?.codigo || payload?.id} creado de ${action.meta?.arg?.origen} a ${action.meta?.arg?.destino}`;
       } else if (type.includes('update')) {
         return `Viaje ${payload?.codigo || payload?.id} actualizado`;
       } else if (type.includes('delete')) {

@@ -182,7 +182,7 @@ function Viajes() {
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-6">
+      <div className="flex flex-wrap justify-between items-center gap-3 mb-6">
         <div>
           <h1 className="text-2xl font-bold">Gestión de Viajes</h1>
         </div>
@@ -198,7 +198,7 @@ function Viajes() {
       
       {/* Filtros */}
       <div className={`mb-6 p-4 rounded-lg ${darkMode ? 'bg-gray-800' : 'bg-white'} shadow-md`}>
-        <div className="flex justify-between items-center">
+        <div className="flex flex-wrap justify-between items-center gap-3">
           <div className={`relative flex-grow max-w-md ${darkMode ? 'text-white' : 'text-gray-700'}`}>
             <FaSearch className={`absolute left-3 top-3 ${darkMode ? 'text-white' : 'text-gray-500'}`} />
             <input
@@ -222,7 +222,7 @@ function Viajes() {
           </div>
           
           {/* Botón para mostrar/ocultar filtros avanzados */}
-          <div className="relative ml-4">
+          <div className="relative sm:ml-4">
             <button 
               onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
               className={`px-4 py-2 rounded flex items-center gap-2 ${

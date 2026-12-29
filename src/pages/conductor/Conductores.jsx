@@ -145,7 +145,7 @@ function Conductores() {
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-6">
+      <div className="flex flex-wrap justify-between items-center gap-3 mb-6">
         <h1 className="text-2xl font-bold">Gestión de Conductores</h1>
         <button 
           className={`px-4 py-2 rounded flex items-center gap-2 ${
@@ -183,7 +183,7 @@ function Conductores() {
           </div>
 
           {/* Botón para mostrar/ocultar filtros avanzados */}
-          <div className="relative ml-4">
+          <div className="relative sm:ml-4">
             <button 
               onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
               className={`px-4 py-2 rounded flex items-center gap-2 ${
