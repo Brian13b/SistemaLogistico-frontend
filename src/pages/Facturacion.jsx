@@ -2,9 +2,31 @@ import { useTheme } from '../context/ThemeContext';
 import { useNotification } from '../context/NotificationContext';
 import { useState, useEffect, useMemo } from 'react';
 import FacturaFormModal from '../features/facturacion/FacturaFormModal';
+import CobroModal from '../features/facturacion/CobroModal';
 import { facturacionService } from '../services/FacturacionService';
 import { FaFilePdf, FaSearch, FaTimes } from 'react-icons/fa';
 import { Pagination } from '../components/common/Paginacion';
+
+// Fecha local en formato AAAAMMDD, igual que la que guarda el servidor
+const hoyCompacto = () => {
+  const f = new Date();
+  return `${f.getFullYear()}${String(f.getMonth() + 1).padStart(2, '0')}${String(f.getDate()).padStart(2, '0')}`;
+};
+
+const aFecha = (c) => new Date(Number(c.slice(0, 4)), Number(c.slice(4, 6)) - 1, Number(c.slice(6, 8)));
+
+const estadoCobro = (factura) => {
+  // El cliente ya pagó: no está vencida aunque la plata (e-cheq) llegue más tarde
+  if (factura.fecha_acreditacion) {
+    if (factura.fecha_acreditacion <= hoyCompacto()) return { texto: 'Cobrada', clase: 'bg-green-100 text-green-800' };
+    const c = factura.fecha_acreditacion;
+    return { texto: `Se acredita ${c.slice(6, 8)}/${c.slice(4, 6)}/${c.slice(0, 4)}`, clase: 'bg-blue-100 text-blue-800' };
+  }
+  if (!factura.fecha_vto_pago) return { texto: 'Sin vencimiento', clase: 'bg-gray-100 text-gray-700' };
+  const dias = Math.round((aFecha(factura.fecha_vto_pago) - aFecha(hoyCompacto())) / 86400000);
+  if (dias < 0) return { texto: `Vencida hace ${-dias} d`, clase: 'bg-red-100 text-red-800', vencida: true };
+  return { texto: dias === 0 ? 'Vence hoy' : `Vence en ${dias} d`, clase: 'bg-yellow-100 text-yellow-800' };
+};
 
 export default function Facturacion() {
   const { darkMode } = useTheme();
@@ -16,6 +38,8 @@ export default function Facturacion() {
   const [searchTerm, setSearchTerm] = useState('');
   const [paginaActual, setPaginaActual] = useState(1);
   const itemsPorPagina = 10;
+  const [soloVencidas, setSoloVencidas] = useState(false);
+  const [facturaACobrar, setFacturaACobrar] = useState(null);
 
   useEffect(() => {
     cargarFacturas();
@@ -35,6 +59,7 @@ export default function Facturacion() {
 
   const facturasFiltradas = useMemo(() => {
     return facturas.filter(factura => {
+      if (soloVencidas && !estadoCobro(factura).vencida) return false;
       if (!searchTerm) return true;
       
       const termino = searchTerm.toLowerCase();
@@ -43,11 +68,12 @@ export default function Facturacion() {
       return (
         numeroCompleto.includes(termino) ||
         factura.nro_doc.includes(termino) ||
+        factura.receptor_razon_social?.toLowerCase().includes(termino) ||
         (factura.cae && factura.cae.includes(termino)) ||
         factura.imp_total.toString().includes(termino)
       );
     });
-  }, [facturas, searchTerm]);
+  }, [facturas, searchTerm, soloVencidas]);
 
   const indiceUltimoItem = paginaActual * itemsPorPagina;
   const indicePrimerItem = indiceUltimoItem - itemsPorPagina;
@@ -67,6 +93,16 @@ export default function Facturacion() {
     setShowFormModal(false);
     if (facturaEmitida) {
       cargarFacturas(); 
+    }
+  };
+
+  const anularCobro = async (factura) => {
+    if (!window.confirm('¿Deshacer el cobro? También se quita el ingreso de Finanzas.')) return;
+    try {
+      await facturacionService.anularCobro(factura.id);
+      cargarFacturas();
+    } catch (error) {
+      showError(error.response?.data?.detail || 'No se pudo deshacer el cobro');
     }
   };
 
@@ -220,7 +256,7 @@ export default function Facturacion() {
                 <FaSearch className={`absolute left-3 top-3 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`} />
                 <input
                     type="text"
-                    placeholder="Buscar por número, CUIT o importe..."
+                    placeholder="Buscar por número, cliente, CUIT o importe..."
                     value={searchTerm}
                     onChange={handleSearchChange}
                     className={`w-full pl-10 pr-10 py-2 rounded-lg border focus:ring-2 focus:ring-blue-500 outline-none transition-all ${
@@ -239,6 +275,11 @@ export default function Facturacion() {
                 )}
             </div>
           </div>
+
+          <label className={`flex items-center gap-2 mb-3 text-sm ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
+            <input type="checkbox" checked={soloVencidas} onChange={e => { setSoloVencidas(e.target.checked); setPaginaActual(1); }} />
+            Solo vencidas sin cobrar ({facturas.filter(f => estadoCobro(f).vencida).length})
+          </label>
 
           {loadingFacturas ? (
             <div className="text-center py-8">
@@ -260,6 +301,8 @@ export default function Facturacion() {
                       <th className={`px-4 py-3 text-left text-sm font-semibold ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Fecha</th>
                       <th className={`px-4 py-3 text-left text-sm font-semibold ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Cliente</th>
                       <th className={`px-4 py-3 text-left text-sm font-semibold ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Importe</th>
+                      <th className={`px-4 py-3 text-left text-sm font-semibold ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Vencimiento</th>
+                      <th className={`px-4 py-3 text-left text-sm font-semibold ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Cobro</th>
                       <th className={`px-4 py-3 text-left text-sm font-semibold ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>CAE</th>
                       <th className={`px-4 py-3 text-left text-sm font-semibold ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Estado</th>
                       <th className={`px-4 py-3 text-left text-sm font-semibold ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Acciones</th>
@@ -279,10 +322,19 @@ export default function Facturacion() {
                             {formatearFecha(factura.fecha_cbte)}
                             </td>
                             <td className={`px-4 py-3 text-sm ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
-                            {factura.nro_doc}
+                            {factura.receptor_razon_social || factura.nro_doc}
                             </td>
                             <td className={`px-4 py-3 text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
                             ${factura.imp_total.toFixed(2)}
+                            </td>
+                            <td className={`px-4 py-3 text-sm ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
+                            {factura.fecha_vto_pago ? formatearFecha(factura.fecha_vto_pago) : '-'}
+                            </td>
+                            <td className="px-4 py-3 text-sm whitespace-nowrap">
+                            <span className={`px-2 py-1 rounded text-xs ${estadoCobro(factura).clase}`}>{estadoCobro(factura).texto}</span>
+                            <button onClick={() => factura.fecha_acreditacion ? anularCobro(factura) : setFacturaACobrar(factura)} className="block mt-1 text-xs text-blue-600 hover:underline">
+                              {factura.fecha_acreditacion ? 'Deshacer cobro' : 'Registrar cobro'}
+                            </button>
                             </td>
                             <td className={`px-4 py-3 text-sm ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
                             {factura.cae}
@@ -311,7 +363,7 @@ export default function Facturacion() {
                         ))
                     ) : (
                         <tr>
-                            <td colSpan="7" className={`px-4 py-8 text-center ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+                            <td colSpan="9" className={`px-4 py-8 text-center ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
                                 No se encontraron facturas con esa búsqueda.
                             </td>
                         </tr>
@@ -349,6 +401,16 @@ export default function Facturacion() {
           </div>
         </div>
       </div>
+
+      {facturaACobrar && (
+        <CobroModal
+          factura={facturaACobrar}
+          onClose={(guardado) => {
+            setFacturaACobrar(null);
+            if (guardado) cargarFacturas();
+          }}
+        />
+      )}
 
       {/* Modal de formulario */}
       {showFormModal && (

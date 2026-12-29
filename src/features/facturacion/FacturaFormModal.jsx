@@ -2,8 +2,20 @@ import { useState, useEffect } from 'react';
 import { useTheme } from '../../context/ThemeContext';
 import { useNotification } from '../../context/NotificationContext';
 import { facturacionService } from '../../services/FacturacionService';
+import { viajesService } from '../../services/ViajesService';
+import { clientesService, CONDICIONES_IVA } from '../../services/ClientesService';
 
-export default function FacturaFormModal({ isOpen, onClose, viajeId = null, viajeData = null }) {
+const PLAZOS = [0, 15, 30, 45, 60];
+
+const fechaEnDias = (dias) => {
+  const f = new Date();
+  f.setDate(f.getDate() + dias);
+  return [f.getFullYear(), String(f.getMonth() + 1).padStart(2, '0'), String(f.getDate()).padStart(2, '0')].join('-');
+};
+
+const diasHasta = (fecha) => Math.round((new Date(`${fecha}T00:00`) - new Date(`${fechaEnDias(0)}T00:00`)) / 86400000);
+
+export default function FacturaFormModal({ isOpen, onClose }) {
   const { darkMode } = useTheme();
   const { showSuccess, showError, showInfo, showWarning } = useNotification();
   const [loading, setLoading] = useState(false);
@@ -11,13 +23,16 @@ export default function FacturaFormModal({ isOpen, onClose, viajeId = null, viaj
   
   const [calculadora, setCalculadora] = useState({
     cantidad: 1,
-    precioUnitario: viajeData?.precio || 0,
+    precioUnitario: 0,
     unidad: 'Toneladas', 
     alicuotaIVA: 21 
   });
 
   const [formData, setFormData] = useState({
-    viaje_id: viajeId,
+    viaje_id: null,
+    cliente_id: null,
+    receptor_razon_social: '',
+    receptor_domicilio: '',
     sales_point: 1,
     voucher_type: 1, 
     concept: 2, 
@@ -37,9 +52,9 @@ export default function FacturaFormModal({ isOpen, onClose, viajeId = null, viaj
     currency: 'PES',
     currency_rate: 1.0,
     
-    service_start_date: viajeData?.fecha_salida || '',
-    service_end_date: viajeData?.fecha_llegada || '',
-    payment_due_date: '',
+    service_start_date: '',
+    service_end_date: '',
+    payment_due_date: fechaEnDias(0),
   });
 
   const [parametros, setParametros] = useState({
@@ -51,11 +66,69 @@ export default function FacturaFormModal({ isOpen, onClose, viajeId = null, viaj
     condicionesIVA: [],
   });
 
+  const [viajes, setViajes] = useState([]);
+  const [clientes, setClientes] = useState([]);
+
   useEffect(() => {
     if (isOpen) {
       cargarParametros();
+      cargarViajesYClientes();
     }
   }, [isOpen]);
+
+  const cargarViajesYClientes = async () => {
+    try {
+      const [viajesRes, clientesRes, facturadosRes] = await Promise.all([
+        viajesService.getAll(),
+        clientesService.getAll(),
+        facturacionService.viajesFacturados(),
+      ]);
+      const facturados = new Set(facturadosRes.data);
+      setViajes(viajesRes.data.filter(v => v.estado !== 'Cancelado' && !facturados.has(v.id)));
+      setClientes(clientesRes.data);
+    } catch (error) {
+      console.error('Error al cargar viajes y clientes:', error);
+      showError('No se pudieron cargar los viajes y clientes');
+    }
+  };
+
+  const aplicarCliente = (cliente) => {
+    if (!cliente) {
+      setFormData(prev => ({ ...prev, cliente_id: null, receptor_razon_social: '', receptor_domicilio: '', doc_number: '' }));
+      return;
+    }
+    setFormData(prev => ({
+      ...prev,
+      cliente_id: cliente.id,
+      receptor_razon_social: cliente.razon_social,
+      receptor_domicilio: cliente.domicilio,
+      doc_type: 80,
+      doc_number: cliente.cuit,
+      condicion_iva_receptor_id: cliente.condicion_iva,
+      // La C (emisor monotributista) se respeta; si no, A para inscriptos y monotributistas, B para el resto
+      voucher_type: Number(prev.voucher_type) === 11 ? 11 : ([1, 6, 13].includes(cliente.condicion_iva) ? 1 : 6),
+    }));
+  };
+
+  const elegirViaje = (e) => {
+    const viaje = viajes.find(v => v.id === Number(e.target.value));
+    if (!viaje) {
+      setFormData(prev => ({ ...prev, viaje_id: null }));
+      return;
+    }
+    setFormData(prev => ({
+      ...prev,
+      viaje_id: viaje.id,
+      service_start_date: viaje.fecha_salida || '',
+      service_end_date: viaje.fecha_llegada || '',
+      description: `Flete ${viaje.origen} - ${viaje.destino} (${viaje.codigo || `viaje ${viaje.id}`})`,
+    }));
+    setCalculadora(prev => ({ ...prev, cantidad: 1, unidad: 'Viaje', precioUnitario: viaje.precio || 0 }));
+    aplicarCliente(clientes.find(c => c.id === viaje.cliente_id));
+  };
+
+  const viajeElegido = viajes.find(v => v.id === formData.viaje_id);
+  const clienteFijado = Boolean(viajeElegido?.cliente_id);
 
   useEffect(() => {
     recalcularTotales();
@@ -134,7 +207,7 @@ export default function FacturaFormModal({ isOpen, onClose, viajeId = null, viaj
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData(prev => {
-      if (name === 'voucher_type') {
+      if (name === 'voucher_type' && !prev.cliente_id) {
         const tipo = parseInt(value);
         return {
             ...prev,
@@ -152,14 +225,23 @@ export default function FacturaFormModal({ isOpen, onClose, viajeId = null, viaj
     setLoading(true);
 
     try {
+      if (formData.viaje_id && !formData.cliente_id) {
+          showError("Elegí el cliente al que corresponde el viaje");
+          setLoading(false);
+          return;
+      }
+
       if (!formData.doc_number) {
           showError("Debe ingresar un número de documento");
           setLoading(false);
           return;
       }
 
+      const plazo = formData.payment_due_date ? diasHasta(formData.payment_due_date) : 0;
+
       const facturaData = {
         ...formData,
+        condicion_venta: plazo > 0 ? `Cuenta corriente ${plazo} días` : 'Contado',
         sales_point: parseInt(formData.sales_point),
         voucher_type: parseInt(formData.voucher_type),
         concept: parseInt(formData.concept),
@@ -198,6 +280,16 @@ export default function FacturaFormModal({ isOpen, onClose, viajeId = null, viaj
       const response = await facturacionService.emitirFactura(facturaData);
       const nuevaFactura = response.data;
       showSuccess(`Factura ${nuevaFactura.numero} emitida. CAE: ${nuevaFactura.cae}`);
+
+      // El viaje no tenía cliente: queda asociado al que se facturó
+      if (viajeElegido && !viajeElegido.cliente_id) {
+        try {
+          await viajesService.update(viajeElegido.id, { ...viajeElegido, cliente_id: formData.cliente_id });
+        } catch (err) {
+          console.warn("No se pudo asociar el cliente al viaje", err);
+          showWarning("La factura salió bien, pero no se pudo asociar el cliente al viaje. Editá el viaje.");
+        }
+      }
       
       try {
         showInfo("Descargando PDF...");
@@ -223,6 +315,7 @@ export default function FacturaFormModal({ isOpen, onClose, viajeId = null, viaj
   const formatearFecha = (fecha) => {
     if (!fecha) return null;
     if (typeof fecha === 'string' && fecha.length === 8 && /^\d+$/.test(fecha)) return fecha;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return fecha.replaceAll('-', '');
     const date = new Date(fecha);
     if (!isNaN(date.getTime())) {
       const year = date.getFullYear();
@@ -244,7 +337,7 @@ export default function FacturaFormModal({ isOpen, onClose, viajeId = null, viaj
         <div className={`p-4 border-b ${darkMode ? 'border-gray-700' : 'border-gray-200'}`}>
           <div className="flex justify-between items-center">
             <h2 className={`text-xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-              Emitir Factura ARCA {viajeId && `(Viaje #${viajeId})`}
+              Emitir Factura ARCA
             </h2>
             <button onClick={() => onClose(false)} className="text-2xl">&times;</button>
           </div>
@@ -277,28 +370,63 @@ export default function FacturaFormModal({ isOpen, onClose, viajeId = null, viaj
                 </div>
               </div>
 
+              {/* VIAJE Y CLIENTE */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className={labelClass} htmlFor="factura-viaje">Viaje a facturar</label>
+                  <select id="factura-viaje" value={formData.viaje_id || ''} onChange={elegirViaje} className={inputClass}>
+                    <option value="">Sin viaje asociado</option>
+                    {viajes.map(v => (
+                      <option key={v.id} value={v.id}>
+                        {v.codigo || `#${v.id}`} · {v.origen} → {v.destino} · {v.fecha_salida} · {v.estado}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className={labelClass} htmlFor="factura-cliente">Cliente</label>
+                  <select id="factura-cliente" value={formData.cliente_id || ''} disabled={clienteFijado}
+                    onChange={e => aplicarCliente(clientes.find(c => c.id === Number(e.target.value)))} className={inputClass}>
+                    <option value="">{formData.viaje_id ? 'Elegí un cliente' : 'Otro receptor (cargar a mano)'}</option>
+                    {clientes.filter(c => c.activo || c.id === formData.cliente_id).map(c => (
+                      <option key={c.id} value={c.id}>{c.razon_social} ({c.cuit})</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
               {/* DATOS DEL CLIENTE */}
               <div className={`p-4 rounded ${darkMode ? 'bg-gray-700' : 'bg-gray-50'}`}>
                 <h3 className="text-md font-semibold mb-3">Datos del Cliente</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                  <div>
+                    <label className={labelClass}>Razón Social *</label>
+                    <input type="text" name="receptor_razon_social" value={formData.receptor_razon_social} onChange={handleChange} readOnly={!!formData.cliente_id} className={inputClass} required />
+                  </div>
+                  <div>
+                    <label className={labelClass}>Domicilio *</label>
+                    <input type="text" name="receptor_domicilio" value={formData.receptor_domicilio} onChange={handleChange} readOnly={!!formData.cliente_id} className={inputClass} required />
+                  </div>
+                </div>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
                     <label className={labelClass}>Condición IVA *</label>
-                    <select name="condicion_iva_receptor_id" value={formData.condicion_iva_receptor_id} onChange={handleChange} className={inputClass} required>
+                    <select name="condicion_iva_receptor_id" value={formData.condicion_iva_receptor_id} onChange={handleChange} disabled={!!formData.cliente_id} className={inputClass} required>
                       {parametros.condicionesIVA.length > 0 
                         ? parametros.condicionesIVA.map(c => <option key={c.codigo} value={c.codigo}>{c.descripcion}</option>)
-                        : <option value={1}>IVA Responsable Inscripto</option>
+                        : Object.entries(CONDICIONES_IVA).map(([v, t]) => <option key={v} value={v}>{t}</option>)
                       }
                     </select>
                   </div>
                   <div>
                     <label className={labelClass}>Tipo Documento *</label>
-                    <select name="doc_type" value={formData.doc_type} onChange={handleChange} className={inputClass} required>
+                    <select name="doc_type" value={formData.doc_type} onChange={handleChange} disabled={!!formData.cliente_id} className={inputClass} required>
                       {parametros.tiposDocumento.map(t => <option key={t.codigo} value={t.codigo}>{t.descripcion}</option>)}
                     </select>
                   </div>
                   <div>
                     <label className={labelClass}>Número Documento *</label>
-                    <input type="text" name="doc_number" value={formData.doc_number} onChange={handleChange} className={inputClass} placeholder="Sin guiones" required />
+                    <input type="text" name="doc_number" value={formData.doc_number} onChange={handleChange} readOnly={!!formData.cliente_id} className={inputClass} placeholder="Sin guiones" required />
                   </div>
                 </div>
               </div>
@@ -374,8 +502,16 @@ export default function FacturaFormModal({ isOpen, onClose, viajeId = null, viaj
                   <input type="date" name="service_end_date" value={formData.service_end_date} onChange={handleChange} className={inputClass} />
                 </div>
                 <div>
-                  <label className={labelClass}>Vto. Pago</label>
-                  <input type="date" name="payment_due_date" value={formData.payment_due_date} onChange={handleChange} className={inputClass} />
+                  <label className={labelClass} htmlFor="factura-plazo">Plazo de pago</label>
+                  <div className="flex gap-2">
+                    <select id="factura-plazo" className={inputClass}
+                      value={PLAZOS.includes(diasHasta(formData.payment_due_date)) ? diasHasta(formData.payment_due_date) : 'otro'}
+                      onChange={e => e.target.value !== 'otro' && setFormData(prev => ({ ...prev, payment_due_date: fechaEnDias(Number(e.target.value)) }))}>
+                      {PLAZOS.map(d => <option key={d} value={d}>{d ? `${d} días` : 'Contado'}</option>)}
+                      <option value="otro">Otra fecha</option>
+                    </select>
+                    <input type="date" aria-label="Vencimiento del pago" name="payment_due_date" min={fechaEnDias(0)} value={formData.payment_due_date} onChange={handleChange} className={inputClass} required />
+                  </div>
                 </div>
               </div>
 

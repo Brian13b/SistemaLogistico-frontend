@@ -24,6 +24,11 @@ export const facturacionService = {
     return facturacionApi.get(`/?${queryParams}`);
   },
   
+  viajesFacturados: () => facturacionApi.get('/viajes-facturados'),
+
+  registrarCobro: (id, cobro) => facturacionApi.put(`/${id}/cobro`, cobro),
+  anularCobro: (id) => facturacionApi.delete(`/${id}/cobro`),
+
   obtenerFactura: (id) => facturacionApi.get(`/${id}`),
   
   consultarFactura: (data) => facturacionApi.post('/consultar', data),

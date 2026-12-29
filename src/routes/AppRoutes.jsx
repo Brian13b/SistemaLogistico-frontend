@@ -5,6 +5,7 @@ import Dashboard from '../pages/dashboard/Dashboard';
 import Vehiculos from '../pages/vehiculo/Vehiculos';
 import Conductores from '../pages/conductor/Conductores';
 import Viajes from '../pages/viaje/Viajes';
+import Clientes from '../pages/Clientes';
 import Reportes from '../pages/Reportes';
 import Seguimiento from '../pages/Seguimiento';
 import Facturacion from '../pages/Facturacion';
@@ -43,6 +44,11 @@ function AppRoutes() {
         <Route path="viajes" element={
           <ProtectedRoute allowedRoles={['ADMINISTRADOR']}>
             <Viajes />
+          </ProtectedRoute>
+        } />
+        <Route path="clientes" element={
+          <ProtectedRoute allowedRoles={['ADMINISTRADOR']}>
+            <Clientes />
           </ProtectedRoute>
         } />
         <Route path="reportes" element={
