@@ -4,6 +4,7 @@ import { vehiculosService } from '../../services/VehiculosService';
 import { vehiculoDocumentosService } from '../../services/VehiculoDocumentosServices';
 import { FaDownload } from 'react-icons/fa';
 import { generateFichaPDF } from '../../utils/pdfGenerator';
+import { descargarDocumento } from '../../utils/descargarDocumento';
 
 function VehiculoModal({ isOpen, onClose, vehiculoId, darkMode }) {
   const [vehiculo, setVehiculo] = useState(null);
@@ -121,7 +122,7 @@ function VehiculoModal({ isOpen, onClose, vehiculoId, darkMode }) {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                 <div>
                   <p className="text-sm text-gray-500 dark:text-gray-400">Codigo</p>
-                  <p>{vehiculo.codigo || `VC-${String(conductorId).padStart(3, '0')}`}</p>
+                  <p>{vehiculo.codigo || `VC-${String(vehiculo.id).padStart(3, '0')}`}</p>
                 </div>
                 <div>
                   <p className="text-sm text-gray-500 dark:text-gray-400">Estado</p>
@@ -201,17 +202,16 @@ function VehiculoModal({ isOpen, onClose, vehiculoId, darkMode }) {
                     </div>
 
                     <div>
-                      <a 
-                        href={docVehiculo.archivo_url} 
-                        target="_blank" 
-                        rel="noopener noreferrer" 
+                      <button 
+                        type="button"
+                        onClick={() => descargarDocumento(vehiculoDocumentosService, docVehiculo)} 
                         className={`px-4 py-2 rounded flex items-center gap-2 ${
                           darkMode 
                             ? 'bg-gray-800 hover:bg-gray-600 text-yellow-500' 
                             : 'bg-gray-200 hover:bg-gray-200 text-blue-600'
                         }`}>
                         <FaDownload /> Descargar
-                      </a>
+                      </button>
                     </div>
                   </div>
                 ))}

@@ -248,15 +248,15 @@ function Seguimiento() {
               </div>
               <div className="flex justify-between border-b border-gray-500/20 pb-1">
                 <span className="opacity-70">Motor / Comb.</span>
-                <span>{vehiculoActivo.vehiculoTrack?.tipo_motor || 'Diesel'}</span>
+                <span>{vehiculoActivo.vehiculoTrack?.tipo_motor || 'Sin dato'}</span>
               </div>
               <div className="flex justify-between border-b border-gray-500/20 pb-1">
                 <span className="opacity-70">Límite Vel.</span>
-                <span>{vehiculoActivo.vehiculoTrack?.velocidad_maxima_permitida || '90'} km/h</span>
+                <span>{vehiculoActivo.vehiculoTrack?.velocidad_maxima_permitida ? `${vehiculoActivo.vehiculoTrack.velocidad_maxima_permitida} km/h` : 'Sin dato'}</span>
               </div>
               <div className="flex justify-between border-b border-gray-500/20 pb-1">
                 <span className="opacity-70 flex items-center gap-2">Tara</span>
-                <span>{vehiculoActivo.tara || 0} kg</span>
+                <span>{vehiculoActivo.tara ? `${vehiculoActivo.tara} kg` : 'Sin dato'}</span>
               </div>
             </div>
 
@@ -269,15 +269,15 @@ function Seguimiento() {
               </div>
               <div className="flex justify-between border-b border-gray-500/20 pb-1">
                 <span className="opacity-70">Odómetro</span>
-                <span>{vehiculoActivo.vehiculoTrack?.odometro_inicial?.toLocaleString() || 106780} km</span>
+                <span>{vehiculoActivo.kilometraje != null ? `${vehiculoActivo.kilometraje.toLocaleString()} km` : 'Sin dato'}</span>
               </div>
               <div className="flex justify-between border-b border-gray-500/20 pb-1">
                 <span className="opacity-70 flex items-center gap-2">Batería</span>
-                <span>{vehiculoActivo.ubicacion?.voltaje_bateria || '24.5'} V</span>
+                <span>{vehiculoActivo.ubicacion?.voltaje_bateria ? `${vehiculoActivo.ubicacion.voltaje_bateria} V` : 'Sin dato'}</span>
               </div>
               <div className="flex justify-between border-b border-gray-500/20 pb-1">
                 <span className="opacity-70 flex items-center gap-2">Temp. Motor</span>
-                <span>{vehiculoActivo.ubicacion?.temperatura_motor || '85'}°C</span>
+                <span>{vehiculoActivo.ubicacion?.temperatura_motor ? `${vehiculoActivo.ubicacion.temperatura_motor}°C` : 'Sin dato'}</span>
               </div>
             </div>
 

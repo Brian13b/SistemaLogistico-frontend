@@ -70,13 +70,9 @@ export default function Facturacion() {
     }
   };
 
-  const handleEnviarFactura = async () => {
-    try {
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      showSuccess('Factura enviada por email correctamente');
-    } catch (error) {
-      showError('Error al enviar la factura');
-    }
+  const handleEnviarFactura = () => {
+    // Todavía no hay envío en el servidor: no se informa un éxito que no ocurrió
+    showError('El envío por email todavía no está disponible. Descargá el PDF y envialo manualmente.');
   };
 
   const handleDescargarPdf = async (factura) => {

@@ -4,6 +4,7 @@ import { conductoresService } from '../../services/ConductoresService';
 import { conductorDocumentosService } from '../../services/ConductorDocumentosServices';
 import { FaDownload, FaFileAlt, FaUser } from 'react-icons/fa';
 import { generateFichaPDF } from '../../utils/pdfGenerator';
+import { descargarDocumento } from '../../utils/descargarDocumento';
 
 function ConductorModal({ isOpen, onClose, conductorId, darkMode }) {
   const [conductor, setConductor] = useState(null);
@@ -168,17 +169,16 @@ function ConductorModal({ isOpen, onClose, conductorId, darkMode }) {
                     </div>
 
                     <div>
-                      <a 
-                        href={doc.archivo_url} 
-                        target="_blank" 
-                        rel="noopener noreferrer" 
+                      <button 
+                        type="button"
+                        onClick={() => descargarDocumento(conductorDocumentosService, doc)} 
                         className={`px-4 py-2 rounded flex items-center gap-2 ${
                           darkMode 
                             ? 'bg-gray-800 hover:bg-gray-600 text-yellow-500' 
                             : 'bg-gray-200 hover:bg-gray-200 text-blue-600'
                         }`}>
                         <FaDownload /> Descargar
-                      </a>
+                      </button>
                     </div>
                   </div>
                 ))}

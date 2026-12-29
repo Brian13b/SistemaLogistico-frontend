@@ -83,7 +83,8 @@ function VehiculoNuevoModal({ isOpen, onClose, vehiculoId, darkMode }) {
     const handleSubmit = async (e) => {
         e.preventDefault();
 
-        if (vehiculo.anio === 0 || vehiculo.tara === 0 || vehiculo.carga_maxima === 0 || vehiculo.kilometraje === 0) {
+        // Un vehículo nuevo puede tener 0 km
+        if (!(Number(vehiculo.anio) > 0 && Number(vehiculo.tara) > 0 && Number(vehiculo.carga_maxima) > 0 && Number(vehiculo.kilometraje) >= 0)) {
             const errorMessage = "Por favor, asegúrese de que todos los campos tengan valores válidos.";
             setError(errorMessage);
             showWarning(errorMessage);
