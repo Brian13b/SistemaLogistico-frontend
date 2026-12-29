@@ -17,43 +17,36 @@ export const generateFichaPDF = async (type, data, documentos = [], formatDate) 
   // Título principal
   pdf.setFontSize(16);
   pdf.setFont(undefined, 'bold');
-  pdf.text('Ficha de Información', width / 2 - 40, y); // Centrado del título
-  y += 10;
+  pdf.text('Ficha de Información', width / 2, y, { align: 'center' });
+  y += 8;
 
-  // Dibujar un rectángulo de borde
-  pdf.setLineWidth(1);
-  pdf.rect(margin, y, width - 2 * margin, 10);  // Rectángulo del título
-  y += 12;
+  // Recuadro con el nombre del registro: el texto va dentro, no sobre el borde
+  const titulos = {
+    vehiculo: `Ficha del Vehículo: ${data.marca} ${data.modelo}`,
+    conductor: `Ficha de Conductor: ${data.nombre} ${data.apellido}`,
+    viaje: `Detalles del Viaje: ${data.origen} - ${data.destino}`,
+  };
+  const lineas = pdf.splitTextToSize(titulos[type] || 'Ficha', width - 2 * margin - 8);
+  const altoRecuadro = 6 + lineas.length * 6;
+  pdf.setFontSize(14);
+  pdf.setLineWidth(0.5);
+  pdf.rect(margin, y, width - 2 * margin, altoRecuadro);
+  pdf.text(lineas, margin + 4, y + 7);
+  y += altoRecuadro + 10;
 
-  // Sección según el tipo 
-  if (type === 'vehiculo') {
-    pdf.setFontSize(14);
-    pdf.text(`Ficha del Vehículo: ${data.marca} ${data.modelo}`, margin, y);
-    y += 10;
-
-    y = renderVehiculo(pdf, data, y, margin);
-  }
-
-  if (type === 'conductor') {
-    pdf.setFontSize(14);
-    pdf.text(`Ficha de Conductor: ${data.nombre} ${data.apellido}`, margin, y);
-    y += 10;
-
-    y = await renderConductor(pdf, data, y, margin, formatDate);
-  }
-
-  if (type === 'viaje') {
-    pdf.setFontSize(14);
-    pdf.text(`Detalles del Viaje: ${data.origen} - ${data.destino}`, margin, y);
-    y += 10;
-
-    y = renderViaje(pdf, data, y, margin, formatDate);
-  }
+  if (type === 'vehiculo') y = renderVehiculo(pdf, data, y, margin);
+  if (type === 'conductor') y = await renderConductor(pdf, data, y, margin, formatDate);
+  if (type === 'viaje') y = renderViaje(pdf, data, y, margin, formatDate);
 
   // Dibujar línea divisoria entre secciones
   pdf.setLineWidth(0.5);
   pdf.line(margin, y, width - margin, y);
-  y += 7;
+  y += 9;
+
+  if (y > height - 40 && documentos.length > 0) {
+    pdf.addPage();
+    y = margin + 10;
+  }
 
   if (documentos.length > 0) {
     pdf.setFont(undefined, 'bold');
@@ -119,7 +112,7 @@ const renderVehiculo = (pdf, vehiculo, y, margin) => {
     tableLineColor: [0, 0, 0],
   });
 
-  return y + fields.length * 6 + 10; 
+  return pdf.lastAutoTable.finalY + 8;
 };
 
 const renderConductor = async (pdf, conductor, y, margin, formatDate) => {
@@ -167,7 +160,7 @@ const renderConductor = async (pdf, conductor, y, margin, formatDate) => {
     tableLineColor: [0, 0, 0],
   });
 
-  return y + info.length * 6 + 10; 
+  return pdf.lastAutoTable.finalY + 8;
 };
 
 const renderViaje = (pdf, viaje, y, margin, formatDate) => {
@@ -197,5 +190,5 @@ const renderViaje = (pdf, viaje, y, margin, formatDate) => {
     tableLineColor: [0, 0, 0],
   });
 
-  return y + data.length * 6 + 10; 
+  return pdf.lastAutoTable.finalY + 8;
 };
