@@ -10,12 +10,8 @@ function LoginPage() {
   useEffect(() => {
     const despertarServidores = async () => {
       try {
-        console.log("⏰ Intentando despertar los servidores...");
-        await fetch('https://logistico-gateway.onrender.com/docs'); 
-        await fetch('https://logistico-backend.onrender.com/docs');
-        await fetch('https://sistemalogistico-tracking.onrender.com/api/docs');
-        await fetch('https://logistico-facturacion.onrender.com/docs');
-        console.log("✅ Servidores despiertos y listos para usarse.");
+        // El health del gateway consulta a los tres servicios y los despierta
+        await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:8000'}/health`);
       } catch (error) {
         console.log("El servidor se está despertando...", error);
       }

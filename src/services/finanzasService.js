@@ -25,5 +25,5 @@ export const finanzasService = {
 
   obtenerIngresos: (filtros) => api.get('/ingresos', { params: filtros }),
   
-  obtenerResumen: (mes, anio) => api.get(`/finanzas/dashboard?mes=${mes}&anio=${anio}`)
+  obtenerResumen: (meses = 1) => api.get('/finanzas/dashboard', { params: { meses } })
 };

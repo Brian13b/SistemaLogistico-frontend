@@ -4,6 +4,7 @@ import Modal from '../../components/Modal';
 import { viajesService } from '../../services/ViajesService';
 import { conductoresService } from '../../services/ConductoresService';
 import { vehiculosService } from '../../services/VehiculosService';
+import { clientesService } from '../../services/ClientesService';
 import { createViaje, updateViaje } from '../../store/viajesSlice';
 import { FaSave, FaTimes } from 'react-icons/fa';
 import { useNotification } from '../../context/NotificationContext';
@@ -17,6 +18,7 @@ function ViajeNuevoModal({ isOpen, onClose, viajeId, darkMode }) {
     destino: '',
     vehiculo_id: '',
     conductor_id: '',
+    cliente_id: '',
     fecha_salida: '',
     fecha_llegada: '',
     producto: '',
@@ -28,6 +30,7 @@ function ViajeNuevoModal({ isOpen, onClose, viajeId, darkMode }) {
   
   const [conductores, setConductores] = useState([]);
   const [vehiculos, setVehiculos] = useState([]);
+  const [clientes, setClientes] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [isEditing, setIsEditing] = useState(false);
@@ -50,6 +53,10 @@ function ViajeNuevoModal({ isOpen, onClose, viajeId, darkMode }) {
       };
       
       fetchOptions();
+      // Aparte: el cliente es opcional y no debe impedir cargar el viaje
+      clientesService.getAll()
+        .then((res) => setClientes(res.data))
+        .catch(() => showWarning("No se pudieron cargar los clientes"));
       
       if (viajeId) {
         setIsEditing(true);
@@ -84,6 +91,7 @@ function ViajeNuevoModal({ isOpen, onClose, viajeId, darkMode }) {
         destino: '',
         vehiculo_id: '',
         conductor_id: '',
+        cliente_id: '',
         fecha_salida: '',
         fecha_llegada: '',
         producto: '',
@@ -107,13 +115,13 @@ function ViajeNuevoModal({ isOpen, onClose, viajeId, darkMode }) {
     setLoading(true);
     setError(null);
     
+    const datos = { ...viaje, cliente_id: viaje.cliente_id ? Number(viaje.cliente_id) : null };
     try {
       if (isEditing) {
-        await dispatch(updateViaje({ id: viajeId, viajeData: viaje })).unwrap();
+        await dispatch(updateViaje({ id: viajeId, viajeData: datos })).unwrap();
         showSuccess("Viaje actualizado correctamente");
       } else {
-        console.log("Guardando viaje:", viaje);
-        await dispatch(createViaje(viaje)).unwrap();
+        await dispatch(createViaje(datos)).unwrap();
         showSuccess("Viaje creado correctamente");
       }
       onClose(true);
@@ -281,6 +289,26 @@ function ViajeNuevoModal({ isOpen, onClose, viajeId, darkMode }) {
                 ))}
               </select>
             </div>
+          </div>
+          
+          <div>
+            <label className="block text-sm font-medium mb-1" htmlFor="cliente_id">
+              Cliente
+            </label>
+            <select
+              id="cliente_id"
+              name="cliente_id"
+              value={viaje.cliente_id || ''}
+              onChange={handleChange}
+              className={`w-full p-2 rounded border ${
+                darkMode ? 'bg-gray-700 border-gray-600' : 'bg-white border-gray-300'
+              }`}
+            >
+              <option value="">Sin cliente</option>
+              {clientes.filter(c => c.activo || c.id === viaje.cliente_id).map(c => (
+                <option key={c.id} value={c.id}>{c.razon_social} ({c.cuit})</option>
+              ))}
+            </select>
           </div>
           
           <div>

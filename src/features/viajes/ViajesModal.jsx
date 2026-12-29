@@ -6,6 +6,7 @@ import { vehiculosService } from '../../services/VehiculosService';
 import { viajesDocumentosService } from '../../services/ViajesDocumentosService';
 import { FaDownload, FaFileAlt, FaRoute, FaUser, FaCar } from 'react-icons/fa';
 import { generateFichaPDF } from '../../utils/pdfGenerator';
+import { descargarDocumento } from '../../utils/descargarDocumento';
 
 function ViajeModal({ isOpen, onClose, viajeId, darkMode }) {
   const [viaje, setViaje] = useState(null);
@@ -269,17 +270,16 @@ function ViajeModal({ isOpen, onClose, viajeId, darkMode }) {
                     </div>
 
                     <div>
-                      <a 
-                        href={docViaje.archivo_url} 
-                        target="_blank" 
-                        rel="noopener noreferrer" 
+                      <button 
+                        type="button"
+                        onClick={() => descargarDocumento(viajesDocumentosService, docViaje)} 
                         className={`px-4 py-2 rounded flex items-center gap-2 ${
                           darkMode 
                             ? 'bg-gray-800 hover:bg-gray-600 text-yellow-500' 
                             : 'bg-gray-200 hover:bg-gray-200 text-blue-600'
                         }`}>
                         <FaDownload /> Descargar
-                      </a>
+                      </button>
                     </div>
                   </div>
                 ))}

@@ -1,4 +1,4 @@
-import { FaHome, FaTruck, FaUser, FaRoute, FaClipboardList, FaMapMarkedAlt, FaFileInvoiceDollar, FaArrowUp } from 'react-icons/fa';
+import { FaHome, FaTruck, FaUser, FaRoute, FaClipboardList, FaMapMarkedAlt, FaFileInvoiceDollar, FaArrowUp, FaBuilding } from 'react-icons/fa';
 import NavItem from './NavItems';
 import PerfilMenu from './PerfilMenu';
 import { useTheme } from '../../context/ThemeContext';
@@ -25,6 +25,7 @@ function Sidebar({ isSidebarCollapsed, isSidebarOpenMobile, onSidebarCloseMobile
             <NavItem icon={<FaTruck />} text="Vehículos" path="/logged-in/vehiculos" isCollapsed={isSidebarCollapsed && !isMobile} />
             <NavItem icon={<FaUser />} text="Conductores" path="/logged-in/conductores" isCollapsed={isSidebarCollapsed && !isMobile} />
             <NavItem icon={<FaRoute />} text="Viajes" path="/logged-in/viajes" isCollapsed={isSidebarCollapsed && !isMobile} />
+            <NavItem icon={<FaBuilding />} text="Clientes" path="/logged-in/clientes" isCollapsed={isSidebarCollapsed && !isMobile} />
             <NavItem icon={<FaClipboardList />} text="Reportes" path="/logged-in/reportes" isCollapsed={isSidebarCollapsed && !isMobile} />
             <NavItem icon={<FaMapMarkedAlt />} text="Seguimiento" path="/logged-in/seguimiento" isCollapsed={isSidebarCollapsed && !isMobile} />
             <NavItem icon={<FaFileInvoiceDollar />} text="Facturación" path="/logged-in/facturacion" isCollapsed={isSidebarCollapsed && !isMobile} />

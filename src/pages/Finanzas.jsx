@@ -4,6 +4,7 @@ import { finanzasService } from '../services/finanzasService';
 import { vehiculosService } from '../services/VehiculosService';
 import { conductoresService } from '../services/ConductoresService';
 
+import ResumenPeriodo from '../features/finanzas/ResumenPeriodo';
 import GastoFormModal from '../features/finanzas/GastoFormModal';
 import IngresoFormModal from '../features/finanzas/IngresoFormModal';
 import { Pagination } from '../components/common/Paginacion';
@@ -143,6 +144,8 @@ export default function Finanzas() {
         </div>
       </div>
 
+      <ResumenPeriodo darkMode={darkMode} version={movimientos} />
+
       <div className={`mb-6 p-4 rounded-lg ${darkMode ? 'bg-gray-800' : 'bg-white'} shadow-md`}>
         <div className="flex justify-between items-center">
           <div className={`relative flex-grow max-w-md ${darkMode ? 'text-white' : 'text-gray-700'}`}>
@@ -261,6 +264,9 @@ export default function Finanzas() {
                         </td>
                         <td className={`px-6 py-4 text-sm ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
                         {mov.categoria}
+                        {mov.tipo_movimiento === 'INGRESO' && new Date(mov.fecha) > new Date() && (
+                          <span className="ml-2 px-2 py-0.5 rounded text-xs bg-blue-100 text-blue-800">A acreditar</span>
+                        )}
                         </td>
                         <td className={`px-6 py-4 whitespace-nowrap text-sm text-right font-bold ${
                         mov.tipo_movimiento === 'INGRESO' ? 'text-green-500' : 'text-red-500'

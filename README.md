@@ -1,41 +1,42 @@
-# 💻 Frontend - Sistema de Gestión de Flotas
+# Sistema Logístico · Aplicación web
 
-Interfaz de usuario moderna y reactiva para el **Sistema Logístico**. Construida con React, ofrece una experiencia de usuario fluida para administradores y operadores logísticos.
+Interfaz para administradores y conductores, con modo claro y oscuro.
 
----
+Parte de [Sistema Logístico](https://github.com/Brian13b/SistemaLogistico), una plataforma de gestión de flotas basada en microservicios.
 
-## 🌟 Funcionalidades Principales
-- **Dashboard Interactivo:** Vista general de métricas clave y estados de flota.
-- **Mapas en Vivo:** Integración con **Leaflet** para visualizar la ubicación de los vehículos.
-- **Gestión Modular:** Paneles separados para Vehículos, Conductores, Viajes y Facturación.
-- **Seguridad:** Manejo de sesiones con JWT y rutas protegidas (Private Routes).
-- **Reportes Visuales:** Tablas dinámicas.
+## Secciones
 
----
+Dashboard · Vehículos · Conductores · Viajes · Clientes · Seguimiento en mapa · Facturación y cobranzas · Finanzas · Reportes
 
-## 🔧 Stack Tecnológico
-- **Core:** React.js (Vite)
-- **Estado Global:** Redux Toolkit
-- **Estilos:** TailwindCSS
-- **Mapas:** React-Leaflet
-- **HTTP:** Axios (con interceptors para manejo de tokens)
+## Tecnologías
 
----
+React · Vite · Tailwind CSS · React Router · Axios · Leaflet · Recharts
 
-## 📚 Estructura del Proyecto
-- `/src/components`: Componentes reutilizables (Botones, Modales, Tablas).
-- `/src/pages`: Vistas principales (Login, Dashboard, ABMs).
-- `/src/store`: Slices de Redux para manejo de estado.
-- `/src/services`: Conectores a la API (Gateway).
+## Ejecución local
 
----
+```bash
+npm install
+npm run dev
+```
 
-## 🌱 Futuras Actualizaciones
-- [ ] **PWA (Progressive Web App):** Habilitar instalación en escritorio y móviles.
-- [ ] **WebSockets:** Integración para recibir actualizaciones de ubicación sin recargar.
-- [ ] **Internacionalización (i18n):** Soporte multi-idioma.
+| Variable | Descripción |
+| :--- | :--- |
+| `VITE_API_URL` | URL del API Gateway |
+| `VITE_FACTURACION_API_URL` | Opcional, si facturación se publica por separado |
+
+## Estructura
+
+| Carpeta | Contenido |
+| :--- | :--- |
+| `src/pages` | Vistas principales |
+| `src/features` | Formularios y componentes por área |
+| `src/components` | Componentes reutilizables |
+| `src/services` | Acceso a la API |
 
 ---
 
-## 👤 Autor
-**Brian Battauz** - [GitHub](https://github.com/Brian13b)
+## Autor
+
+**Brian Battauz** · [GitHub](https://github.com/Brian13b)
+
+Un desarrollo de **GB Soluciones Digitales** · Instagram: [@gbsolucionesdigitales](https://www.instagram.com/gbsolucionesdigitales)

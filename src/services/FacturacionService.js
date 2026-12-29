@@ -1,7 +1,9 @@
 import axios from 'axios';
+import { adjuntarSesion } from './api';
 
-const GATEWAY_URL = "https://logistico-gateway.onrender.com";
-const FACTURACION_API_URL = import.meta.env.VITE_FACTURACION_API_URL || (import.meta.env.DEV ? 'http://localhost:8003/api/facturas' : `${GATEWAY_URL}/api/facturas`);
+// Siempre a través del gateway: es quien valida la sesión
+const FACTURACION_API_URL = import.meta.env.VITE_FACTURACION_API_URL
+  || `${import.meta.env.VITE_API_URL || 'http://localhost:8000'}/api/facturas`;
 
 const facturacionApi = axios.create({
   baseURL: FACTURACION_API_URL,
@@ -10,16 +12,7 @@ const facturacionApi = axios.create({
   },
 });
 
-// Interceptor para JWT
-facturacionApi.interceptors.request.use((config) => {
-  const token = localStorage.getItem('access_token');
-  if (token) {
-    config.headers.Authorization = `Bearer ${token.trim()}`;
-  }
-  return config;
-}, (error) => {
-  return Promise.reject(error);
-});
+adjuntarSesion(facturacionApi);
 
 export const facturacionService = {
   emitirFactura: (data) => facturacionApi.post('/emitir', data),
@@ -31,6 +24,13 @@ export const facturacionService = {
     return facturacionApi.get(`/?${queryParams}`);
   },
   
+  viajesFacturados: () => facturacionApi.get('/viajes-facturados'),
+
+  obtenerEmisor: () => facturacionApi.get('/emisor'),
+  guardarEmisor: (datos) => facturacionApi.put('/emisor', datos),
+  registrarCobro: (id, cobro) => facturacionApi.put(`/${id}/cobro`, cobro),
+  anularCobro: (id) => facturacionApi.delete(`/${id}/cobro`),
+
   obtenerFactura: (id) => facturacionApi.get(`/${id}`),
   
   consultarFactura: (data) => facturacionApi.post('/consultar', data),
