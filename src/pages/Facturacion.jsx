@@ -3,6 +3,7 @@ import { useNotification } from '../context/NotificationContext';
 import { useState, useEffect, useMemo } from 'react';
 import FacturaFormModal from '../features/facturacion/FacturaFormModal';
 import CobroModal from '../features/facturacion/CobroModal';
+import EmisorModal from '../features/facturacion/EmisorModal';
 import { facturacionService } from '../services/FacturacionService';
 import { FaFilePdf, FaSearch, FaTimes } from 'react-icons/fa';
 import { Pagination } from '../components/common/Paginacion';
@@ -40,6 +41,7 @@ export default function Facturacion() {
   const itemsPorPagina = 10;
   const [soloVencidas, setSoloVencidas] = useState(false);
   const [facturaACobrar, setFacturaACobrar] = useState(null);
+  const [verEmisor, setVerEmisor] = useState(false);
 
   useEffect(() => {
     cargarFacturas();
@@ -162,6 +164,9 @@ export default function Facturacion() {
         <p className={`${darkMode ? 'text-gray-300' : 'text-gray-600'} mt-1`}>
           Gestión de facturas electrónicas integradas con AFIP/ARCA
         </p>
+        <button type="button" onClick={() => setVerEmisor(true)} className="mt-2 text-sm text-blue-600 hover:underline">
+          Datos de mi empresa
+        </button>
       </div>
 
       <div className={`p-6 rounded-lg border-0 shadow-sm ${darkMode ? 'bg-gray-800' : 'bg-white'}`}>
@@ -401,6 +406,8 @@ export default function Facturacion() {
           </div>
         </div>
       </div>
+
+      {verEmisor && <EmisorModal onClose={() => setVerEmisor(false)} />}
 
       {facturaACobrar && (
         <CobroModal
