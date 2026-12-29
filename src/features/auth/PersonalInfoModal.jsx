@@ -103,7 +103,7 @@ const PersonalInfoModal = ({ isOpen, onClose, user, onUpdateUser, darkMode }) =>
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50">
+        <div className="fixed inset-0 bg-black/50 flex justify-center items-center z-50">
             <div
                 className={`rounded-lg shadow-lg w-full max-w-md p-6 transition-colors animate-fadeIn ${
                     darkMode ? "bg-gray-900 text-gray-100" : "bg-white text-gray-900"

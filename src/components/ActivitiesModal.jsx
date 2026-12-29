@@ -87,7 +87,7 @@ export default function ActivitiesModal({ isOpen, onClose, darkMode }) {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
       <div className={`w-full max-w-4xl max-h-[90vh] rounded-lg shadow-xl ${
         darkMode ? 'bg-gray-800' : 'bg-white'
       }`}>

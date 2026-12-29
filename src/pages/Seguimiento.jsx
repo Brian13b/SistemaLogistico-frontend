@@ -195,7 +195,7 @@ function Seguimiento() {
         <div className={`relative rounded-lg shadow-lg border p-4 transition-all duration-300 ${darkMode ? 'bg-gray-800 border-gray-700 text-gray-200' : 'bg-white border-gray-300 text-gray-800'}`}>
           <button 
             onClick={cerrarDetalle}
-            className={`absolute top-2 right-2 p-2 rounded-full hover:bg-opacity-20 hover:bg-gray-500 transition-colors`}
+            className={`absolute top-2 right-2 p-2 rounded-full hover:bg-gray-500/20 transition-colors`}
           >
             <FaTimes />
           </button>
