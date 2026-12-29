@@ -154,7 +154,7 @@ function ConductorModal({ isOpen, onClose, conductorId, darkMode }) {
             {documentos && documentos.length > 0 ? (
               <div className="grid grid-cols-1">
                 {documentos.map(doc => (
-                  <div key={doc.id} className={`p-3 rounded border flex items-center justify-between ${darkMode ? 'border-gray-600 bg-gray-800' : 'border-gray-300 bg-white'}`}>
+                  <div key={doc.id} className={`p-3 rounded border grid grid-cols-1 sm:grid-cols-[1fr_2fr_1.3fr_auto] gap-3 items-center [&>div]:min-w-0 [&_p]:break-words [&_p]:[overflow-wrap:anywhere] ${darkMode ? 'border-gray-600 bg-gray-800' : 'border-gray-300 bg-white'}`}>
                     <div>
                       <p className="text-sm text-gray-500 dark:text-gray-400">Tipo de Documento</p>
                       <p>{doc.tipo_documento || 'No especificado'}</p>
