@@ -13,9 +13,10 @@ export default function Direccion({ lat, lng }) {
         const data = await resp.json();
 
         if (montado && data.address) {
-          const ciudad = data.address.city || data.address.town || data.address.village || data.address.county;
+          const a = data.address;
+          const ciudad = a.city || a.town || a.village || a.municipality || a.county || a.state_district;
           const provincia = data.address.state || '';
-          setDireccion(`${ciudad}, ${provincia}`);
+          setDireccion([ciudad, provincia].filter(Boolean).join(', '));
         }
       } catch (error) {
         if (montado) setDireccion(`${lat.toFixed(4)}, ${lng.toFixed(4)}`);
@@ -27,5 +28,5 @@ export default function Direccion({ lat, lng }) {
     return () => { montado = false; };
   }, [lat, lng]);
 
-  return <span className="text-gray-700">{direccion}</span>;
+  return <span>{direccion}</span>;
 }

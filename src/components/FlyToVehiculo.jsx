@@ -10,7 +10,7 @@ function FlyToVehiculo({ vehiculo, zoom = 16 }) {
         duration: 1.5,
       });
     }
-  }, [vehiculo, map, zoom]);
+  }, [vehiculo?.latitud, vehiculo?.longitud, map, zoom]); // eslint-disable-line react-hooks/exhaustive-deps
   return null;
 }
 export default FlyToVehiculo;

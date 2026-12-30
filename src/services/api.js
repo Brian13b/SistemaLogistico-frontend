@@ -25,7 +25,17 @@ export function adjuntarSesion(cliente) {
   // Interceptor de Respuesta Global
   cliente.interceptors.response.use(
     (response) => response,
-    (error) => {
+    async (error) => {
+      // Un servidor que estaba dormido puede rechazar los primeros pedidos: las consultas se reintentan solas
+      const pedido = error.config;
+      const sinRespuesta = !error.response && error.code !== 'ERR_CANCELED';
+      if (pedido?.method === 'get' && (sinRespuesta || [502, 504].includes(error.response?.status))) {
+        pedido.reintentos = (pedido.reintentos || 0) + 1;
+        if (pedido.reintentos <= 4) {
+          await new Promise((listo) => setTimeout(listo, 2000 * 2 ** (pedido.reintentos - 1)));
+          return cliente(pedido);
+        }
+      }
       // Si el error es 401 (No autorizado / Token vencido)
       if (error.response && error.response.status === 401) {
       

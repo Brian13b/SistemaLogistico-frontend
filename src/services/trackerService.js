@@ -4,8 +4,6 @@ export const trackerService = {
     obtenerUbicacionActual: (dispositivoId) => 
         api.get(`/tracker/tracker/dispositivo/${dispositivoId}/actual`),
 
-    obtenerDispositivos: () => api.get('/dispositivos/'), 
-
     obtenerFlotaTiempoReal: () => api.get('/tracker/tracker/tiempo-real'),
 
     obtenerHistorialUbicaciones: (dispositivoId, fechaInicio, fechaFin) => 
@@ -22,5 +20,11 @@ export const trackerService = {
 
     obtenerDispositivos: () => api.get('/dispositivos'),
     
+    crearDispositivo: (datos) => api.post('/dispositivos/', datos),
+
+    asignarDispositivo: (dispositivoId, vehiculoId) => api.post(`/dispositivos/${dispositivoId}/asignar/${vehiculoId}`),
+
+    desasignarDispositivo: (dispositivoId) => api.post(`/dispositivos/${dispositivoId}/desasignar`),
+
     obtenerDispositivoPorId: (dispositivoId) => api.get(`/dispositivos/${dispositivoId}`),
 };
