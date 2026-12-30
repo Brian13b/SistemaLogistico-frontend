@@ -8,11 +8,30 @@ import { useNotification } from '../context/NotificationContext';
 import FlyToVehiculo from '../components/FlyToVehiculo';
 import { useMapaFlota } from '../hooks/useMapaFlota';
 import Direccion from '../components/Direccion';
+import AjustarVista from '../components/AjustarVista';
+import AsignarGps from '../features/seguimiento/AsignarGps';
+import { useAuth } from '../context/AuthContext';
+
+const ESTADOS = {
+  EN_LINEA: { texto: 'En línea', clase: 'bg-green-500' },
+  ULTIMA_POSICION: { texto: 'Última posición', clase: 'bg-amber-600' },
+  SIN_SENAL: { texto: 'Sin señal', clase: 'bg-gray-500' },
+  SIN_GPS: { texto: 'Sin GPS', clase: 'bg-gray-400' },
+};
+
+const hace = (fecha) => {
+  const minutos = Math.max(0, Math.round((Date.now() - new Date(fecha)) / 60000));
+  if (minutos < 60) return `hace ${minutos} min`;
+  if (minutos < 1440) return `hace ${Math.round(minutos / 60)} h`;
+  return `el ${new Date(fecha).toLocaleDateString('es-AR')}`;
+};
 
 function Seguimiento() {
   const { darkMode } = useTheme();
   const { showInfo } = useNotification();
-  const { flota, loading } = useMapaFlota();
+  const { flota, libres, loading, error, recargar } = useMapaFlota();
+  const { user } = useAuth();
+  const esAdmin = user?.role === 'ADMINISTRADOR';
   
   const [vehiculoSeleccionadoId, setVehiculoSeleccionadoId] = useState(null);
   const mapRef = useRef(null);
@@ -50,7 +69,7 @@ function Seguimiento() {
     setVehiculoSeleccionadoId(null);
   };
 
-  const vehiculoActivo = vehiculosConTracker.find(v => v.id === vehiculoSeleccionadoId);
+  const vehiculoActivo = flota.find(v => v.id === vehiculoSeleccionadoId);
 
   if (loading) {
     return (
@@ -78,6 +97,8 @@ function Seguimiento() {
               url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
               attribution='&copy; OpenStreetMap'
             />
+
+            <AjustarVista puntos={vehiculosConTracker.map((v) => [v.ubicacion.latitud, v.ubicacion.longitud])} />
 
             {vehiculoActivo && vehiculoActivo.ubicacion && (
               <FlyToVehiculo vehiculo={vehiculoActivo.ubicacion} />
@@ -159,10 +180,12 @@ function Seguimiento() {
             ${darkMode ? 'bg-gray-800 text-white border-gray-700' : 'bg-gray-100 text-gray-800 border-gray-300'}
         `}>
           <div className={`p-4 border-b sticky top-0 z-10 ${darkMode ? 'border-gray-700 bg-gray-800' : 'border-gray-400 bg-gray-100'}`}>
-            <h2 className="text-lg font-bold">Flota ({vehiculosConTracker.length})</h2>
+            <h2 className="text-lg font-bold">Flota ({flota.length})</h2>
+            <p className="text-xs opacity-70">{vehiculosConTracker.length} con posición en el mapa</p>
+            {error && <p className="text-xs text-red-500">{error}</p>}
           </div>
           <div className={`divide-y ${darkMode ? 'divide-gray-700' : 'divide-gray-200'}`}>
-            {vehiculosConTracker.map((vehiculo) => (
+            {flota.map((vehiculo) => (
               <div
                 key={vehiculo.id}
                 className={`p-4 cursor-pointer transition-colors ${
@@ -172,18 +195,19 @@ function Seguimiento() {
                 }`}
                 onClick={() => seleccionarVehiculo(vehiculo.id)}
               >
-                <div className="flex justify-between items-center">
+                <div className="flex justify-between items-center gap-2">
                   <span className="font-bold">{vehiculo.patente}</span>
-                  <span className={`text-xs px-2 py-0.5 rounded-full ${vehiculo.estadoTracking === 'ONLINE' ? 'bg-green-500 text-white' : 'bg-gray-500 text-white'}`}>
-                    {vehiculo.estadoTracking}
+                  <span className={`text-xs px-2 py-0.5 rounded-full text-white whitespace-nowrap ${ESTADOS[vehiculo.estadoTracking].clase}`}>
+                    {ESTADOS[vehiculo.estadoTracking].texto}
                   </span>
                 </div>
                 <p className="text-sm opacity-80">{vehiculo.marca} {vehiculo.modelo}</p>
+                {vehiculo.ubicacion && <p className="text-xs opacity-70">Reportó {hace(vehiculo.ubicacion.timestamp)}</p>}
               </div>
             ))}
-            {vehiculosConTracker.length === 0 && (
+            {flota.length === 0 && !error && (
                 <div className="p-4 text-center opacity-60">
-                    No hay vehículos transmitiendo señal GPS.
+                    Todavía no cargaste vehículos.
                 </div>
             )}
           </div>
@@ -192,7 +216,7 @@ function Seguimiento() {
       
       {/* FICHA INFERIOR */}
       {vehiculoActivo && (
-        <div className={`relative rounded-lg shadow-lg border p-4 transition-all duration-300 ${darkMode ? 'bg-gray-800 border-gray-700 text-gray-200' : 'bg-white border-gray-300 text-gray-800'}`}>
+        <div className={`relative shrink-0 max-h-[45vh] overflow-y-auto rounded-lg shadow-lg border p-4 transition-all duration-300 ${darkMode ? 'bg-gray-800 border-gray-700 text-gray-200' : 'bg-white border-gray-300 text-gray-800'}`}>
           <button 
             onClick={cerrarDetalle}
             className={`absolute top-2 right-2 p-2 rounded-full hover:bg-gray-500/20 transition-colors`}
@@ -211,13 +235,26 @@ function Seguimiento() {
             </span>
           </div>
 
+          {!vehiculoActivo.ubicacion && (
+            <p className="text-sm mb-3">
+              {vehiculoActivo.dispositivo
+                ? 'El GPS de este vehículo todavía no envió ninguna posición.'
+                : 'Este vehículo no tiene un GPS vinculado, por eso no aparece en el mapa.'}
+            </p>
+          )}
+          {esAdmin && (
+            <div className="mb-4">
+              <AsignarGps key={vehiculoActivo.id} vehiculo={vehiculoActivo} libres={libres} onCambio={recargar} />
+            </div>
+          )}
+
           <div className="grid grid-cols-1 md:grid-cols-3 gap-y-4 gap-x-8 text-sm">
             
             <div className="space-y-2">
               <div className="flex justify-between border-b border-gray-500/20 pb-1">
                 <span className="opacity-70">Fecha Reporte</span>
                 <span className="font-mono font-bold">
-                  {vehiculoActivo.ubicacion ? new Date(vehiculoActivo.ubicacion?.timestamp).toLocaleDateString() : '-'}
+                  {vehiculoActivo.ubicacion ? new Date(vehiculoActivo.ubicacion.timestamp).toLocaleString('es-AR') : '-'}
                 </span>
               </div>
               <div className="flex justify-between border-b border-gray-500/20 pb-1">
@@ -229,10 +266,9 @@ function Seguimiento() {
               <div className="flex justify-between border-b border-gray-500/20 pb-1">
                 <span className="opacity-70 flex items-center gap-2">Ubicación</span>
                 <span className="text-right truncate w-40">
-                  <Direccion 
-                    lat={vehiculoActivo.ubicacion?.latitud} 
-                    lng={vehiculoActivo.ubicacion?.longitud} 
-                  />
+                  {vehiculoActivo.ubicacion ? (
+                    <Direccion lat={vehiculoActivo.ubicacion.latitud} lng={vehiculoActivo.ubicacion.longitud} />
+                  ) : '-'}
                 </span>
               </div>
               <div className="flex justify-between border-b border-gray-500/20 pb-1">

@@ -3,104 +3,86 @@ import { vehiculosService } from '../services/VehiculosService';
 import { trackerService } from '../services/trackerService';
 import { conductoresService } from '../services/ConductoresService';
 
+// El servidor guarda la hora en UTC sin indicarlo: se aclara para mostrarla en hora local
+const enUtc = (fecha) => (/(Z|[+-]\d\d:?\d\d)$/.test(fecha) ? fecha : `${fecha}Z`);
+
+const MINUTOS_EN_LINEA = 10;
+
 export const useMapaFlota = () => {
   const [flota, setFlota] = useState([]);
+  const [libres, setLibres] = useState([]);
   const [loading, setLoading] = useState(true);
-  
-  const estructuraFlotaRef = useRef([]);
+  const [error, setError] = useState(null);
 
-  const inicializarFlota = async () => {
-    try {
-      setLoading(true);
-      
-      const [vehiculosRes, conductoresRes, dispositivosRes] = await Promise.all([
-        vehiculosService.getAll(),      
-        conductoresService.getAll(),   
-        trackerService.obtenerDispositivos() 
-      ]);
-
-      const vehiculos = vehiculosRes.data || [];
-      const conductores = conductoresRes.data || [];
-      const dispositivos = dispositivosRes.data || [];
-
-      const baseProcesada = vehiculos.map((v) => {
-        const conductor = conductores.find(c => c.id === v.id_conductor);
-        
-        const dispositivo = dispositivos.find(d => d.vehiculo_id === v.id && d.activo);
-
-        return {
-          ...v, 
-          conductorNombre: conductor ? `${conductor.nombre} ${conductor.apellido}` : 'Sin Conductor',
-          
-          dispositivo: dispositivo || null, 
-          imei: dispositivo ? dispositivo.imei : null,
-          
-          ubicacion: null,
-          estadoTracking: dispositivo ? 'SIN_SEÑAL' : 'NO_INSTALADO',
-          enMovimiento: false
-        };
-      });
-
-      estructuraFlotaRef.current = baseProcesada;
-      setFlota(baseProcesada);
-      
-      actualizarUbicaciones();
-
-    } catch (err) {
-      console.error("Error inicializando flota:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const baseRef = useRef([]);
 
   const actualizarUbicaciones = useCallback(async () => {
-    if (estructuraFlotaRef.current.length === 0) return;
-
+    if (baseRef.current.length === 0) return;
     try {
       const res = await trackerService.obtenerFlotaTiempoReal();
-      const ubicacionesLive = res.data || []; 
-      
-      const nuevaFlota = estructuraFlotaRef.current.map((vehiculo) => {
-        if (!vehiculo.imei) return vehiculo;
+      const posiciones = res.data || [];
 
-        const match = ubicacionesLive.find(u => u.dispositivo_imei === vehiculo.imei);
+      setFlota(baseRef.current.map((vehiculo) => {
+        const match = vehiculo.imei && posiciones.find((p) => p.dispositivo_imei === vehiculo.imei);
+        if (!match?.ubicacion?.latitud) return vehiculo;
 
-        if (match && match.ubicacion) {
-          const ultimoReporte = new Date(match.ubicacion.timestamp);
-          const ahora = new Date();
-          const diferenciaMinutos = (ahora - ultimoReporte) / 1000 / 60;
-
-          const estado = diferenciaMinutos > 10 ? 'OFFLINE' : 'ONLINE';
-
-          return {
-            ...vehiculo,
-            ubicacion: match.ubicacion,
-            estadoTracking: estado, 
-            enMovimiento: match.ubicacion.velocidad > 2 && estado === 'ONLINE',
-            ultimo_movimiento: match.ubicacion.timestamp
-          };
-        }
-        
+        const ubicacion = { ...match.ubicacion, timestamp: enUtc(match.ubicacion.timestamp) };
+        const enLinea = (Date.now() - new Date(ubicacion.timestamp)) / 60000 <= MINUTOS_EN_LINEA;
         return {
           ...vehiculo,
-          estadoTracking: 'OFFLINE' 
+          ubicacion,
+          estadoTracking: enLinea ? 'EN_LINEA' : 'ULTIMA_POSICION',
+          enMovimiento: enLinea && ubicacion.velocidad > 2,
         };
-      });
-
-      setFlota(nuevaFlota);
-
+      }));
     } catch (err) {
-      console.error("Error polling ubicaciones:", err);
+      console.error('Error consultando posiciones:', err);
     }
   }, []);
 
-  useEffect(() => {
-    inicializarFlota();
-    
-    const interval = setInterval(actualizarUbicaciones, 10000); 
-    
-    return () => clearInterval(interval);
+  const cargar = useCallback(async () => {
+    try {
+      const [vehiculosRes, conductoresRes, dispositivosRes] = await Promise.all([
+        vehiculosService.getAll(),
+        // Si el usuario no puede ver conductores, el mapa se muestra igual
+        conductoresService.getAll().catch(() => ({ data: [] })),
+        trackerService.obtenerDispositivos().catch(() => null),
+      ]);
+
+      const conductores = conductoresRes.data || [];
+      const dispositivos = (dispositivosRes?.data || []).filter((d) => d.activo);
+
+      baseRef.current = (vehiculosRes.data || []).map((v) => {
+        const conductor = conductores.find((c) => c.id === v.id_conductor);
+        const dispositivo = dispositivos.find((d) => d.vehiculo_id === v.id);
+        return {
+          ...v,
+          conductorNombre: conductor ? `${conductor.nombre} ${conductor.apellido}` : 'Sin conductor',
+          dispositivo: dispositivo || null,
+          imei: dispositivo?.imei || null,
+          ubicacion: null,
+          estadoTracking: dispositivo ? 'SIN_SENAL' : 'SIN_GPS',
+          enMovimiento: false,
+        };
+      });
+
+      setLibres(dispositivos.filter((d) => !d.vehiculo_id));
+      setFlota(baseRef.current);
+      setError(dispositivosRes ? null : 'No se pudo consultar el servicio de GPS.');
+      await actualizarUbicaciones();
+    } catch (err) {
+      console.error('Error cargando la flota:', err);
+      setError('No se pudieron cargar los vehículos.');
+    } finally {
+      setLoading(false);
+    }
   }, [actualizarUbicaciones]);
 
-  return { flota, loading, recargar: actualizarUbicaciones };
+  useEffect(() => {
+    cargar();
+    const intervalo = setInterval(actualizarUbicaciones, 10000);
+    return () => clearInterval(intervalo);
+  }, [cargar, actualizarUbicaciones]);
+
+  return { flota, libres, loading, error, recargar: cargar };
 };
