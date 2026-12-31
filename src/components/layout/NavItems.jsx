@@ -8,7 +8,7 @@ export default function NavItem({ icon, text, path, isCollapsed }) {
     <NavLink
       to={path}
       className={({ isActive }) =>
-        `flex items-center space-x-2 px-3 py-2 rounded mb-2 transition-colors ${
+        `flex items-center space-x-2 px-3 py-2 rounded-lg mb-0.5 transition-colors ${
           isActive
             ? darkMode
               ? 'bg-yellow-500 text-gray-900 font-medium'

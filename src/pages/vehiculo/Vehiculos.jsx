@@ -8,6 +8,8 @@ import { FaPlus, FaEdit, FaEye, FaFile, FaSearch, FaTimes, FaFilter } from 'reac
 import { useTableControls } from '../../hooks/useTableControls';
 import { Pagination } from '../../components/common/Paginacion';
 import { AdvancedFilters } from '../../components/common/FiltrosAvanzados';
+import Estado from '../../components/common/Estado';
+import { SkeletonTabla } from '../../components/common/Skeleton';
 import { useTheme } from '../../context/ThemeContext';
 
 function Vehiculos() {
@@ -205,7 +207,7 @@ function Vehiculos() {
       {/* Tabla de datos */}
       <div className={`rounded-lg ${darkMode ? 'bg-gray-800' : 'bg-white'} overflow-hidden mb-6 shadow-md`}>
         {loading ? (
-          <p className="p-4 flex justify-center">Cargando...</p>
+          <SkeletonTabla />
         ) : error ? (
           <p className="p-4 text-red-500">{error}</p>
         ) : (
@@ -217,7 +219,7 @@ function Vehiculos() {
                 { header: 'Marca y Modelo', accessor: 'marcaModelo' },
                 { header: 'Patente', accessor: 'patente' },
                 { header: 'Tipo', accessor: 'tipo' },
-                { header: 'Estado', accessor: 'estado' },
+                { header: 'Estado', accessor: 'estado', cell: (v) => <Estado valor={v} /> },
                 { header: 'Acciones', accessor: 'acciones' }
               ]}
               data={currentVehiculos}

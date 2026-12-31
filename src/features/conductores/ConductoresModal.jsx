@@ -69,7 +69,7 @@ function ConductorModal({ isOpen, onClose, conductorId, darkMode }) {
   };
 
   const handleGeneratePDF = async () => {
-    generateFichaPDF('conductor', conductor, documentos, formatDate);
+    generateFichaPDF('conductor', conductor, documentos);
   };
 
   return (

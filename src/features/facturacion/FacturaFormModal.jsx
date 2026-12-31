@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useTheme } from '../../context/ThemeContext';
+import { fecha, estadoViaje } from '../../utils/formato';
 import { useNotification } from '../../context/NotificationContext';
 import { facturacionService } from '../../services/FacturacionService';
 import { viajesService } from '../../services/ViajesService';
@@ -15,7 +16,7 @@ const fechaEnDias = (dias) => {
 
 const diasHasta = (fecha) => Math.round((new Date(`${fecha}T00:00`) - new Date(`${fechaEnDias(0)}T00:00`)) / 86400000);
 
-export default function FacturaFormModal({ isOpen, onClose }) {
+export default function FacturaFormModal({ isOpen, onClose, viajeInicialId }) {
   const { darkMode } = useTheme();
   const { showSuccess, showError, showInfo, showWarning } = useNotification();
   const [loading, setLoading] = useState(false);
@@ -86,6 +87,8 @@ export default function FacturaFormModal({ isOpen, onClose }) {
       const facturados = new Set(facturadosRes.data);
       setViajes(viajesRes.data.filter(v => v.estado !== 'Cancelado' && !facturados.has(v.id)));
       setClientes(clientesRes.data);
+      const inicial = viajesRes.data.find(v => v.id === viajeInicialId);
+      if (inicial) seleccionarViaje(inicial, clientesRes.data);
     } catch (error) {
       console.error('Error al cargar viajes y clientes:', error);
       showError('No se pudieron cargar los viajes y clientes');
@@ -110,8 +113,9 @@ export default function FacturaFormModal({ isOpen, onClose }) {
     }));
   };
 
-  const elegirViaje = (e) => {
-    const viaje = viajes.find(v => v.id === Number(e.target.value));
+  const elegirViaje = (e) => seleccionarViaje(viajes.find(v => v.id === Number(e.target.value)), clientes);
+
+  function seleccionarViaje(viaje, listaClientes) {
     if (!viaje) {
       setFormData(prev => ({ ...prev, viaje_id: null }));
       return;
@@ -124,8 +128,8 @@ export default function FacturaFormModal({ isOpen, onClose }) {
       description: `Flete ${viaje.origen} - ${viaje.destino} (${viaje.codigo || `viaje ${viaje.id}`})`,
     }));
     setCalculadora(prev => ({ ...prev, cantidad: 1, unidad: 'Viaje', precioUnitario: viaje.precio || 0 }));
-    aplicarCliente(clientes.find(c => c.id === viaje.cliente_id));
-  };
+    aplicarCliente(listaClientes.find(c => c.id === viaje.cliente_id));
+  }
 
   const viajeElegido = viajes.find(v => v.id === formData.viaje_id);
   const clienteFijado = Boolean(viajeElegido?.cliente_id);
@@ -378,7 +382,7 @@ export default function FacturaFormModal({ isOpen, onClose }) {
                     <option value="">Sin viaje asociado</option>
                     {viajes.map(v => (
                       <option key={v.id} value={v.id}>
-                        {v.codigo || `#${v.id}`} · {v.origen} → {v.destino} · {v.fecha_salida} · {v.estado}
+                        {v.codigo || `#${v.id}`} · {v.origen} → {v.destino} · {fecha(v.fecha_salida)} · {estadoViaje(v)}
                       </option>
                     ))}
                   </select>

@@ -127,7 +127,7 @@ function Seguimiento() {
                         <div className="flex justify-between">
                           <strong className="text-sm">Velocidad:</strong>
                           <span className={`text-sm font-bold ${vehiculo.ubicacion.velocidad > 0 ? 'text-green-600' : 'text-gray-600'}`}>
-                            {vehiculo.ubicacion.velocidad?.toFixed(1) || 0} km/h
+                            {vehiculo.estadoTracking === 'EN_LINEA' ? `${vehiculo.ubicacion.velocidad?.toFixed(1) || 0} km/h` : 'Sin señal actual'}
                           </span>
                         </div>
                         
@@ -260,7 +260,7 @@ function Seguimiento() {
               <div className="flex justify-between border-b border-gray-500/20 pb-1">
                 <span className="opacity-70 flex items-center gap-2">Velocidad</span>
                 <span className="font-bold text-green-500">
-                  {vehiculoActivo.ubicacion?.velocidad?.toFixed(1) || 0} km/h
+                  {vehiculoActivo.estadoTracking === 'EN_LINEA' ? `${vehiculoActivo.ubicacion?.velocidad?.toFixed(1) || 0} km/h` : '-'}
                 </span>
               </div>
               <div className="flex justify-between border-b border-gray-500/20 pb-1">

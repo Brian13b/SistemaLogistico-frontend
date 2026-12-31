@@ -26,6 +26,9 @@ export const facturacionService = {
   
   viajesFacturados: () => facturacionApi.get('/viajes-facturados'),
 
+  cargarExterna: (datos) => facturacionApi.post('/externa', datos),
+  borrarExterna: (id) => facturacionApi.delete(`/externa/${id}`),
+  adjuntarArchivo: (id, datos) => facturacionApi.put(`/${id}/archivo`, datos),
   obtenerEmisor: () => facturacionApi.get('/emisor'),
   guardarEmisor: (datos) => facturacionApi.put('/emisor', datos),
   registrarCobro: (id, cobro) => facturacionApi.put(`/${id}/cobro`, cobro),

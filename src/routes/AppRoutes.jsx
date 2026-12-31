@@ -11,6 +11,7 @@ const Reportes = lazy(() => import('../pages/Reportes'));
 const Seguimiento = lazy(() => import('../pages/Seguimiento'));
 const Facturacion = lazy(() => import('../pages/Facturacion'));
 const Finanzas = lazy(() => import('../pages/Finanzas'));
+const Cuenta = lazy(() => import('../pages/Cuenta'));
 import PrivateRoute from './PrivateRoute';
 import ProtectedRoute from './ProtectedRoute';
 import PublicRoute from './PublicRoute';
@@ -72,6 +73,7 @@ function AppRoutes() {
             <Finanzas />
           </ProtectedRoute>
         } />
+        <Route path="cuenta" element={<Cuenta />} />
         <Route path="" element={<Navigate to="/logged-in/dashboard" replace />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

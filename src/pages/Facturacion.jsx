@@ -5,7 +5,11 @@ import FacturaFormModal from '../features/facturacion/FacturaFormModal';
 import CobroModal from '../features/facturacion/CobroModal';
 import EmisorModal from '../features/facturacion/EmisorModal';
 import { facturacionService } from '../services/FacturacionService';
-import { FaBuilding, FaFilePdf, FaSearch, FaTimes } from 'react-icons/fa';
+import { FaBuilding, FaFilePdf, FaPlug, FaPlus, FaSearch, FaTimes, FaTrash, FaUpload } from 'react-icons/fa';
+import FacturaExternaModal from '../features/facturacion/FacturaExternaModal';
+import { SkeletonTabla } from '../components/common/Skeleton';
+import { pesos } from '../utils/formato';
+import { leerPdf, mensajeDeError } from '../utils/archivos';
 import { Pagination } from '../components/common/Paginacion';
 
 // Fecha local en formato AAAAMMDD, igual que la que guarda el servidor
@@ -32,7 +36,6 @@ const estadoCobro = (factura) => {
 export default function Facturacion() {
   const { darkMode } = useTheme();
   const { showSuccess, showError, showWarning, showInfo } = useNotification();
-  const [loading, setLoading] = useState(false);
   const [showFormModal, setShowFormModal] = useState(false);
   const [facturas, setFacturas] = useState([]);
   const [loadingFacturas, setLoadingFacturas] = useState(false);
@@ -42,6 +45,7 @@ export default function Facturacion() {
   const [soloVencidas, setSoloVencidas] = useState(false);
   const [facturaACobrar, setFacturaACobrar] = useState(null);
   const [verEmisor, setVerEmisor] = useState(false);
+  const [verExterna, setVerExterna] = useState(false);
 
   useEffect(() => {
     cargarFacturas();
@@ -108,9 +112,25 @@ export default function Facturacion() {
     }
   };
 
-  const handleEnviarFactura = () => {
-    // Todavía no hay envío en el servidor: no se informa un éxito que no ocurrió
-    showError('El envío por email todavía no está disponible. Descargá el PDF y envialo manualmente.');
+  const adjuntar = async (factura, archivo) => {
+    if (!archivo) return;
+    try {
+      await facturacionService.adjuntarArchivo(factura.id, await leerPdf(archivo));
+      showSuccess('PDF adjuntado');
+      cargarFacturas();
+    } catch (error) {
+      showError(mensajeDeError(error, 'No se pudo adjuntar el PDF'));
+    }
+  };
+
+  const borrarExterna = async (factura) => {
+    if (!window.confirm('¿Borrar esta factura cargada a mano? El viaje vuelve a quedar sin facturar.')) return;
+    try {
+      await facturacionService.borrarExterna(factura.id);
+      cargarFacturas();
+    } catch (error) {
+      showError(mensajeDeError(error, 'No se pudo borrar la factura'));
+    }
   };
 
   const handleDescargarPdf = async (factura) => {
@@ -169,102 +189,25 @@ export default function Facturacion() {
             Gestión de facturas electrónicas integradas con AFIP/ARCA
           </p>
         </div>
-        <button type="button" onClick={() => setVerEmisor(true)}
-          className={`flex items-center gap-3 px-4 py-2 rounded-lg border shadow-sm text-left transition-colors ${darkMode ? 'bg-gray-800 border-gray-700 hover:border-yellow-500' : 'bg-white border-gray-200 hover:border-blue-500'}`}>
-          <span className={`p-2 rounded-lg ${darkMode ? 'bg-yellow-500 text-gray-900' : 'bg-blue-600 text-white'}`}>
-            <FaBuilding size={18} />
-          </span>
-          <span>
-            <span className={`block font-semibold ${darkMode ? 'text-white' : 'text-gray-900'}`}>Datos de mi empresa</span>
-            <span className={`block text-xs ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>Se imprimen en tus facturas</span>
-          </span>
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={handleGenerarFactura} className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium ${darkMode ? 'bg-yellow-500 text-gray-900' : 'bg-blue-600 text-white hover:bg-blue-700'}`}>
+            <FaPlus /> Generar factura
+          </button>
+          <button type="button" onClick={() => setVerExterna(true)} className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border ${darkMode ? 'border-gray-600 hover:bg-gray-800' : 'bg-white border-gray-300 hover:bg-gray-50'}`}>
+            <FaUpload /> Cargar factura hecha por fuera
+          </button>
+          <button type="button" onClick={() => setVerEmisor(true)} title="Los datos que se imprimen en tus facturas" className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border ${darkMode ? 'border-gray-600 hover:bg-gray-800' : 'bg-white border-gray-300 hover:bg-gray-50'}`}>
+            <FaBuilding /> Datos de mi empresa
+          </button>
+          <button type="button" onClick={handleVerificarSync} title="Consulta el último comprobante en ARCA" className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border ${darkMode ? 'border-gray-600 hover:bg-gray-800' : 'bg-white border-gray-300 hover:bg-gray-50'}`}>
+            <FaPlug /> Probar ARCA
+          </button>
+        </div>
       </div>
 
-      <div className={`p-6 rounded-lg border-0 shadow-sm ${darkMode ? 'bg-gray-800' : 'bg-white'}`}>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-          <div className={`p-4 rounded-lg border ${darkMode ? 'border-gray-700 bg-gray-700' : 'border-gray-200 bg-gray-50'}`}>
-            <h3 className={`text-lg font-semibold mb-2 ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-              Generar Factura
-            </h3>
-            <p className={`text-sm mb-4 ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>
-              Crear nueva factura para los viajes completados
-            </p>
-            <button
-              onClick={handleGenerarFactura}
-              disabled={loading}
-              className={`w-full px-4 py-2 rounded ${
-                loading
-                  ? 'bg-gray-400 cursor-not-allowed'
-                  : darkMode
-                    ? 'bg-blue-600 hover:bg-blue-700 text-white'
-                    : 'bg-blue-500 hover:bg-blue-600 text-white'
-              }`}
-            >
-              {loading ? 'Generando...' : 'Generar Factura'}
-            </button>
-          </div>
-
-          <div className={`p-4 rounded-lg border ${darkMode ? 'border-gray-700 bg-gray-700' : 'border-gray-200 bg-gray-50'}`}>
-            <h3 className={`text-lg font-semibold mb-2 ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-              Enviar por Email
-            </h3>
-            <p className={`text-sm mb-4 ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>
-              Enviar facturas generadas por correo electrónico
-            </p>
-            <button
-              onClick={handleEnviarFactura}
-              className={`w-full px-4 py-2 rounded ${
-                darkMode
-                  ? 'bg-green-600 hover:bg-green-700 text-white'
-                  : 'bg-green-500 hover:bg-green-600 text-white'
-              }`}
-            >
-              Enviar Factura
-            </button>
-          </div>
-
-          <div className={`p-4 rounded-lg border ${darkMode ? 'border-gray-700 bg-gray-700' : 'border-gray-200 bg-gray-50'}`}>
-            <h3 className={`text-lg font-semibold mb-2 ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-              Historial
-            </h3>
-            <p className={`text-sm mb-4 ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>
-              {facturas.length} factura(s) registrada(s)
-            </p>
-            <button
-              onClick={cargarFacturas}
-              className={`w-full px-4 py-2 rounded ${
-                darkMode
-                  ? 'bg-yellow-600 hover:bg-yellow-700 text-white'
-                  : 'bg-yellow-500 hover:bg-yellow-600 text-white'
-              }`}
-            >
-              Actualizar Lista
-            </button>
-          </div>
-
-          <div className={`p-4 rounded-lg border ${darkMode ? 'border-gray-700 bg-gray-700' : 'border-gray-200 bg-gray-50'}`}>
-            <h3 className={`text-lg font-semibold mb-2 ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-              Verificar conexión AFIP/ARCA
-            </h3>
-            <p className={`text-sm mb-4 ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>
-              Verifica el estado de la conexión con AFIP/ARCA
-            </p>
-            <button
-              onClick={handleVerificarSync}
-              className={`w-full px-4 py-2 rounded ${
-                darkMode
-                  ? 'bg-red-600 hover:bg-red-700 text-white'
-                  : 'bg-red-500 hover:bg-red-600 text-white'
-              }`}
-            >
-              Verificar Conexión
-            </button>
-          </div>
-        </div>
-
+      <div className={`p-4 sm:p-6 rounded-lg shadow-sm ${darkMode ? 'bg-gray-800' : 'bg-white'}`}>
         {/* Historial de facturas */}
-        <div className="mt-8">
+        <div>
           <div className="flex flex-col md:flex-row justify-between items-center mb-4 gap-4">
             <h2 className={`text-xl font-semibold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
               Historial de Facturas
@@ -299,9 +242,7 @@ export default function Facturacion() {
           </label>
 
           {loadingFacturas ? (
-            <div className="text-center py-8">
-              <p className={darkMode ? 'text-gray-300' : 'text-gray-600'}>Cargando facturas...</p>
-            </div>
+            <SkeletonTabla />
           ) : facturas.length === 0 ? (
             <div className={`p-4 rounded-lg border ${darkMode ? 'border-gray-700 bg-gray-700' : 'border-gray-200 bg-gray-50'}`}>
               <p className={`${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>
@@ -320,8 +261,6 @@ export default function Facturacion() {
                       <th className={`px-4 py-3 text-left text-sm font-semibold ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Importe</th>
                       <th className={`px-4 py-3 text-left text-sm font-semibold ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Vencimiento</th>
                       <th className={`px-4 py-3 text-left text-sm font-semibold ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Cobro</th>
-                      <th className={`px-4 py-3 text-left text-sm font-semibold ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>CAE</th>
-                      <th className={`px-4 py-3 text-left text-sm font-semibold ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Estado</th>
                       <th className={`px-4 py-3 text-left text-sm font-semibold ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Acciones</th>
                     </tr>
                   </thead>
@@ -329,11 +268,13 @@ export default function Facturacion() {
                     {currentItems.length > 0 ? (
                         currentItems.map((factura) => (
                         <tr
+                            title={`CAE ${factura.cae}`}
                             key={factura.id}
                             className={`border-t ${darkMode ? 'border-gray-700 hover:bg-gray-700' : 'border-gray-200 hover:bg-gray-50'}`}
                         >
                             <td className={`px-4 py-3 text-sm ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
                             {formatearNumeroFactura(factura.tipo_cbte, factura.punto_vta, factura.numero)}
+                            {factura.externa && <span className="block text-xs text-gray-500">Cargada a mano</span>}
                             </td>
                             <td className={`px-4 py-3 text-sm ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
                             {formatearFecha(factura.fecha_cbte)}
@@ -342,7 +283,7 @@ export default function Facturacion() {
                             {factura.receptor_razon_social || factura.nro_doc}
                             </td>
                             <td className={`px-4 py-3 text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
-                            ${factura.imp_total.toFixed(2)}
+                            {pesos(factura.imp_total)}
                             </td>
                             <td className={`px-4 py-3 text-sm ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
                             {factura.fecha_vto_pago ? formatearFecha(factura.fecha_vto_pago) : '-'}
@@ -353,34 +294,31 @@ export default function Facturacion() {
                               {factura.fecha_acreditacion ? 'Deshacer cobro' : 'Registrar cobro'}
                             </button>
                             </td>
-                            <td className={`px-4 py-3 text-sm ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
-                            {factura.cae}
-                            </td>
-                            <td className={`px-4 py-3 text-sm`}>
-                            <span className={`px-2 py-1 rounded text-xs ${
-                                factura.estado === 'A'
-                                ? darkMode ? 'bg-green-800 text-green-200' : 'bg-green-100 text-green-800'
-                                : darkMode ? 'bg-red-800 text-red-200' : 'bg-red-100 text-red-800'
-                            }`}>
-                                {factura.estado === 'A' ? 'Aprobada' : 'Rechazada'}
-                            </span>
-                            </td>
                             <td className="px-4 py-3 text-sm">
-                            {factura.estado === 'A' && (
-                                <button
-                                onClick={() => handleDescargarPdf(factura)}
-                                className="text-red-600 hover:text-red-800 transition-colors"
-                                title="Descargar PDF"
-                                >
-                                <FaFilePdf size={20} />
+                            <div className="flex items-center gap-3">
+                              {(!factura.externa || factura.tiene_archivo) && (
+                                <button onClick={() => handleDescargarPdf(factura)} className="text-red-600 hover:text-red-800" title="Descargar PDF" aria-label="Descargar PDF">
+                                  <FaFilePdf size={20} />
                                 </button>
-                            )}
+                              )}
+                              {factura.externa && (
+                                <label className="cursor-pointer text-blue-600 hover:text-blue-800" title={factura.tiene_archivo ? 'Reemplazar PDF' : 'Adjuntar PDF'}>
+                                  <FaUpload size={18} />
+                                  <input type="file" accept="application/pdf" className="hidden" onChange={(e) => adjuntar(factura, e.target.files[0])} />
+                                </label>
+                              )}
+                              {factura.externa && !factura.fecha_acreditacion && (
+                                <button onClick={() => borrarExterna(factura)} className="text-gray-500 hover:text-red-600" title="Borrar carga" aria-label="Borrar carga">
+                                  <FaTrash size={16} />
+                                </button>
+                              )}
+                            </div>
                             </td>
                         </tr>
                         ))
                     ) : (
                         <tr>
-                            <td colSpan="9" className={`px-4 py-8 text-center ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+                            <td colSpan="7" className={`px-4 py-8 text-center ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
                                 No se encontraron facturas con esa búsqueda.
                             </td>
                         </tr>
@@ -403,21 +341,12 @@ export default function Facturacion() {
           )}
         </div>
 
-        <div className="mt-8">
-          <h2 className={`text-xl font-semibold mb-4 ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-            Información de Facturación
-          </h2>
-          <div className={`p-4 rounded-lg border ${darkMode ? 'border-gray-700 bg-gray-700' : 'border-gray-200 bg-gray-50'}`}>
-            <p className={`${darkMode ? 'text-gray-300' : 'text-gray-600'} mb-2`}>
-              El sistema de facturación está integrado con AFIP/ARCA para generar facturas electrónicas válidas.
-              Todas las facturas se almacenan automáticamente y pueden ser consultadas en cualquier momento.
-            </p>
-            <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-              <strong>Modo:</strong> Homologación (facturas ficticias para pruebas)
-            </p>
-          </div>
-        </div>
+        <p className={`mt-4 text-sm ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+          <strong>Modo homologación:</strong> las facturas que emite el sistema son de prueba.
+        </p>
       </div>
+
+      {verExterna && <FacturaExternaModal onClose={(guardada) => { setVerExterna(false); if (guardada) cargarFacturas(); }} />}
 
       {verEmisor && <EmisorModal onClose={() => setVerEmisor(false)} />}
 

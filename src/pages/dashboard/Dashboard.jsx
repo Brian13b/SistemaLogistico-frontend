@@ -1,3 +1,4 @@
+import { Bloque } from '../../components/common/Skeleton';
 import React, { use, useEffect, useState, useMemo } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { setLoading, setLastUpdated } from '../../store/appSlice.js';
@@ -8,6 +9,8 @@ import { fetchVencimientos } from '../../store/vencimientosSlice.js';
 import { selectRecentActivities } from '../../store/activitiesSlice.js';
 import DashboardCard from '../../components/DashboardCard';
 import DataTable from '../../components/common/DataTable';
+import Estado from '../../components/common/Estado';
+import { estadoViaje } from '../../utils/formato';
 import ActivitiesModal from '../../components/ActivitiesModal';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import useConfirmDialog from '../../hooks/useConfirmDialog';
@@ -352,14 +355,14 @@ export default function Dashboard({ userRole }) {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             <DashboardCard 
               title="Vehículos" 
-              value={vehiculosStatus === 'loading' ? '...' : vehiculos.length}
+              value={vehiculosStatus === 'loading' ? <Bloque className="h-8 w-12" /> : vehiculos.length}
               darkMode={darkMode}
               icon={<FaTruck className="text-3xl" />}
               trend={vehiculos}
             />
             <DashboardCard 
               title="Conductores" 
-              value={conductoresStatus === 'loading' ? '...' : conductores.length} 
+              value={conductoresStatus === 'loading' ? <Bloque className="h-8 w-12" /> : conductores.length} 
               darkMode={darkMode}
               icon={<FaUser className="text-3xl" />}
               trend={conductores}
@@ -405,29 +408,13 @@ export default function Dashboard({ userRole }) {
                   { header: 'Origen', accessor: 'origen' },
                   { header: 'Destino', accessor: 'destino' },
                   { header: 'Fecha Salida', accessor: 'fecha_salida' },
-                  { header: 'Estado', accessor: 'estado', 
-                    cell: (value) => (
-                      <span className={`px-2 py-1 text-xs rounded-full ${
-                        value === 'PROGRAMADO' 
-                          ? darkMode 
-                            ? 'bg-blue-900 text-blue-200' 
-                            : 'bg-blue-100 text-blue-800'
-                          : value === 'EN PROGRESO'
-                            ? darkMode
-                              ? 'bg-yellow-900 text-yellow-200'
-                              : 'bg-yellow-100 text-yellow-800'
-                            : darkMode
-                              ? 'bg-gray-700 text-gray-300'
-                              : 'bg-gray-200 text-gray-700'
-                      }`}>
-                        {value}
-                      </span>
-                    )
-                  }
+                  { header: 'Estado', accessor: 'estado', cell: (v) => <Estado valor={v} /> }
                 ]}
                 data={
                   viajes
-                    .filter(viaje => ['PROGRAMADO', 'EN PROGRESO'].includes(viaje.estado.toUpperCase()))
+                    .map(v => ({ ...v, estado: estadoViaje(v) }))
+                    .filter(v => ['Atrasado', 'En Progreso', 'Programado'].includes(v.estado))
+                    .sort((a, b) => (a.estado === 'Atrasado' ? -1 : 0) - (b.estado === 'Atrasado' ? -1 : 0))
                     .slice(0, 5)
                     .map(v => ({
                       ...v,

@@ -10,6 +10,11 @@ import ViajesDocumentosModal from '../../features/viajes/DocumentoViajesModal';
 import { useTableControls } from '../../hooks/useTableControls';
 import { Pagination } from '../../components/common/Paginacion';
 import { AdvancedFilters } from '../../components/common/FiltrosAvanzados';
+import { clientesService } from '../../services/ClientesService';
+import Estado, { colorEstado } from '../../components/common/Estado';
+import { SkeletonTabla } from '../../components/common/Skeleton';
+import { useNotification } from '../../context/NotificationContext';
+import { fecha, estadoViaje, ESTADOS_VIAJE } from '../../utils/formato';
 import { useTheme } from '../../context/ThemeContext';
 
 function Viajes() {
@@ -17,6 +22,8 @@ function Viajes() {
   const [viajes, setViajes] = useState([]);
   const [conductores, setConductores] = useState([]);
   const [vehiculos, setVehiculos] = useState([]);
+  const [clientes, setClientes] = useState([]);
+  const { showSuccess, showError } = useNotification();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   
@@ -55,6 +62,8 @@ function Viajes() {
         vehiculosService.getAll()
       ]);
       
+      // Los conductores no tienen permiso para ver clientes: la lista sigue sin ese dato
+      clientesService.getAll().then(({ data }) => setClientes(data)).catch(() => {});
       setViajes(viajesRes.data);
       setConductores(conductoresRes.data);
       setVehiculos(vehiculosRes.data);
@@ -90,36 +99,24 @@ function Viajes() {
       return vehiculos.find(v => v.id === vehiculoId);
     };
 
-    const formatFecha = (fechaString) => {
-      if (!fechaString) return 'N/A';
-      try {
-        const soloFecha = fechaString.split('T')[0];
-        const [dia, mes, anio] = soloFecha.split('-');
-        return `${dia}/${mes}/${anio}`;
-      } catch (e) {
-        return 'N/A';
-      }
-    };
-
-    const formatCurrency = (amount) => {
-      if (amount === undefined || amount === null) return 'N/A';
-      return `$ ${Number(amount).toLocaleString('es-AR', { minimumFractionDigits: 2 })}`;
-    };
-
     return viajes.map(viaje => {
       const conductor = getConductorInfo(viaje.conductor_id);
       const vehiculo = getVehiculoInfo(viaje.vehiculo_id);
+
+      const cliente = clientes.find(c => c.id === viaje.cliente_id);
 
       return {
         id: viaje.id,
         codigo: viaje.codigo || `VJ-${String(viaje.id).padStart(4, '0')}`,
         origen: viaje.origen,
         destino: viaje.destino,
-        fechaInicio: formatFecha(viaje.fecha_salida),
-        fechaFin: formatFecha(viaje.fecha_llegada),
+        cliente: cliente?.razon_social || '',
+        fechaInicio: fecha(viaje.fecha_salida),
+        fechaFin: fecha(viaje.fecha_llegada),
         conductor: conductor ? `${conductor.nombre} ${conductor.apellido}` : 'Sin asignar',
         vehiculo: vehiculo ? vehiculo.patente : 'Sin asignar',
-        estado: viaje.estado,
+        estado: estadoViaje(viaje),
+        guardado: ESTADOS_VIAJE.find(e => e.toLowerCase() === viaje.estado?.toLowerCase()) || viaje.estado,
         acciones: (
           <div className="flex items-center space-x-2">
             <button 
@@ -161,7 +158,7 @@ function Viajes() {
         )
       };
     }).sort((a, b) => b.id - a.id);
-  }, [viajes, conductores, vehiculos, darkMode]);
+  }, [viajes, conductores, vehiculos, clientes, darkMode]);
 
   const filteredViajes = filteredData(viajesData);
   const { paginatedData: currentViajes, totalPaginas, totalItems } = paginateData(filteredViajes);
@@ -169,6 +166,16 @@ function Viajes() {
   const handleNewViajeClick = () => {
     setSelectedViajeId(null);
     setEditModalOpen(true);
+  };
+
+  const cambiarEstado = async (id, estado) => {
+    try {
+      const { data } = await viajesService.cambiarEstado(id, estado);
+      setViajes(prev => prev.map(v => (v.id === id ? data : v)));
+      showSuccess(`Viaje marcado como ${estado}`);
+    } catch (err) {
+      showError(err.response?.data?.detail || 'No se pudo cambiar el estado');
+    }
   };
 
   const handleFilterChange = (name, value) => {
@@ -250,12 +257,24 @@ function Viajes() {
         </div>
       </div>
       
+      <div className="flex flex-wrap gap-2 mb-4">
+        {['', 'Programado', 'Atrasado', 'En Progreso', 'Completado', 'Cancelado'].map(estado => {
+          const cantidad = estado ? viajesData.filter(v => v.estado === estado).length : viajesData.length;
+          const activo = filters.estado === estado;
+          return (
+            <button key={estado || 'todos'} type="button" onClick={() => handleFilterChange('estado', estado)}
+              className={`flex items-center gap-2 rounded-full px-3 py-1 text-sm border-2 ${activo ? 'border-blue-600 dark:border-yellow-500' : 'border-transparent'} ${darkMode ? 'bg-gray-800' : 'bg-white'} shadow-sm`}>
+              {estado ? <Estado valor={estado} /> : 'Todos'}
+              <span className="font-semibold">{cantidad}</span>
+            </button>
+          );
+        })}
+      </div>
+
       {/* Tabla de datos */}
       <div className={`rounded-lg ${darkMode ? 'bg-gray-800' : 'bg-white'} overflow-hidden mb-6 shadow-md`}>
         {loading ? (
-          <div className="p-4 flex justify-center">
-            <p>Cargando...</p>
-          </div>
+          <SkeletonTabla />
         ) : error ? (
           <div className="p-4 text-red-500">
             <p>{error}</p>
@@ -265,14 +284,34 @@ function Viajes() {
             <DataTable 
               darkMode={darkMode}
               columns={[
-                { header: 'Código', accessor: 'codigo'},
-                { header: 'Origen', accessor: 'origen' },
-                { header: 'Destino', accessor: 'destino' },
-                { header: 'Salida', accessor: 'fechaInicio' },
-                { header: 'LLegada', accessor: 'fechaFin' },
-                { header: 'Conductor', accessor: 'conductor' },
-                { header: 'Vehículo', accessor: 'vehiculo' },
-                { header: 'Estado', accessor: 'estado' },
+                { header: 'Código', accessor: 'codigo' },
+                { header: 'Recorrido', accessor: 'origen', cell: (_, v) => (
+                  <div className="whitespace-normal">
+                    <p className="font-medium">{v.origen} → {v.destino}</p>
+                    {v.cliente && <p className="text-xs text-gray-500">{v.cliente}</p>}
+                  </div>
+                ) },
+                { header: 'Salida / Llegada', accessor: 'fechaInicio', cell: (_, v) => (
+                  <div><p>{v.fechaInicio}</p><p className="text-xs text-gray-500">{v.fechaFin}</p></div>
+                ) },
+                { header: 'Asignado', accessor: 'conductor', cell: (_, v) => (
+                  <div><p>{v.conductor}</p><p className="text-xs text-gray-500">{v.vehiculo}</p></div>
+                ) },
+                { header: 'Estado', accessor: 'estado', cell: (estado, v) => (
+                  <select
+                    aria-label={`Estado de ${v.codigo}`}
+                    value={v.guardado}
+                    onClick={(e) => e.stopPropagation()}
+                    onChange={(e) => cambiarEstado(v.id, e.target.value)}
+                    className={`cursor-pointer rounded-full border-0 px-2.5 py-1 text-xs font-medium ${colorEstado(estado)}`}
+                  >
+                    {ESTADOS_VIAJE.map(e => (
+                      <option key={e} value={e} className="bg-white text-gray-900">
+                        {e === v.guardado && estado === 'Atrasado' ? 'Atrasado' : e}
+                      </option>
+                    ))}
+                  </select>
+                ) },
                 { header: 'Acciones', accessor: 'acciones' }
               ]}
               data={currentViajes}

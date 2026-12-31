@@ -123,7 +123,7 @@ function VehiculoDocumentosModal({ isOpen, onClose, vehiculoId, darkMode }) {
 
       // Encontrar el nombre del archivo
       const documento = documentos.find((doc) => doc.id === documentoId);
-      const filename = documento ? documento.archivo : "documento.pdf";
+      const filename = documento?.archivo_nombre || "documento.pdf";
 
       // Descargar el archivo
       const link = document.createElement("a");

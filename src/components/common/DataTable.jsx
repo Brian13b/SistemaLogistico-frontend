@@ -11,7 +11,7 @@ function DataTable({ columns, data, onRowClick }) {
             {columns.map((column, index) => (
               <th
                 key={index}
-                className={`px-6 py-3 text-left text-sm font-medium ${
+                className={`px-4 py-3 text-left text-sm font-medium ${
                   darkMode ? 'text-gray-100' : 'text-gray-700'
                 }`}
               >
@@ -34,11 +34,11 @@ function DataTable({ columns, data, onRowClick }) {
               {columns.map((column, colIndex) => (
                 <td
                   key={colIndex}
-                  className={`px-6 py-4 whitespace-nowrap text-sm ${
+                  className={`px-4 py-3 whitespace-nowrap text-sm ${
                     darkMode ? 'text-gray-100' : 'text-gray-700'
                   }`}
                 >
-                  {row[column.accessor]}
+                  {column.cell ? column.cell(row[column.accessor], row) : row[column.accessor]}
                 </td>
               ))}
             </tr>

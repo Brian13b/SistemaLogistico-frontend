@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { FaUser, FaCog, FaSignOutAlt } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom';
-import PersonalInfoModal from '../../features/auth/PersonalInfoModal';
 import UserConfigModal from '../../features/auth/UserConfigModal';
 import { userService } from '../../services/UserService';
 import { updateUser, deleteUser } from '../../store/usersSlice';
@@ -14,7 +13,6 @@ export default function PerfilMenu({ onLogout, isSidebarCollapsed, user }) {
   const { darkMode } = useTheme();
   const { showSuccess, showError, showInfo } = useNotification();
   const [isOpen, setIsOpen] = useState(false);
-  const [isPersonalInfoModalOpen, setIsPersonalInfoModalOpen] = useState(false);
   const [isUserConfigModalOpen, setIsUserConfigModalOpen] = useState(false);
   const navigate = useNavigate();
 
@@ -30,7 +28,7 @@ export default function PerfilMenu({ onLogout, isSidebarCollapsed, user }) {
   };
 
   const handlePersonalInfo = () => {
-    setIsPersonalInfoModalOpen(true);
+    navigate('/logged-in/cuenta');
     setIsOpen(false);
   };
 
@@ -41,10 +39,6 @@ export default function PerfilMenu({ onLogout, isSidebarCollapsed, user }) {
     } else {
       showError('Solo los administradores pueden acceder a esta configuración');
     }
-  };
-
-  const handleUpdateUser = (updatedUser) => {
-    console.log('Actualizando usuario:', updatedUser);
   };
 
   const handleAddUser = async (newUser) => {
@@ -103,7 +97,7 @@ export default function PerfilMenu({ onLogout, isSidebarCollapsed, user }) {
                   className={`flex items-center w-full px-4 py-2 text-left ${darkMode ? 'hover:bg-gray-700' : 'hover:bg-gray-100'}`}
                 >
                   <FaUser className="mr-2" />
-                  <span>Información personal</span>
+                  <span>Mi cuenta</span>
                 </button>
               </li>
               <li>
@@ -112,7 +106,7 @@ export default function PerfilMenu({ onLogout, isSidebarCollapsed, user }) {
                   className={`flex items-center w-full px-4 py-2 text-left ${darkMode ? 'hover:bg-gray-700' : 'hover:bg-gray-100'}`}
                 >
                   <FaCog className="mr-2" />
-                  <span>Configuración</span>
+                  <span>Usuarios</span>
                 </button>
               </li>
               <li className={`border-t ${darkMode ? 'border-gray-700' : 'border-gray-200'}`}>
@@ -128,14 +122,6 @@ export default function PerfilMenu({ onLogout, isSidebarCollapsed, user }) {
           </div>
         )}
       </div>
-
-      <PersonalInfoModal
-        isOpen={isPersonalInfoModalOpen}
-        onClose={() => setIsPersonalInfoModalOpen(false)}
-        user={user}
-        onUpdateUser={handleUpdateUser}
-        darkMode={darkMode}
-      />
 
       {user.role === 'ADMINISTRADOR' && (
         <UserConfigModal

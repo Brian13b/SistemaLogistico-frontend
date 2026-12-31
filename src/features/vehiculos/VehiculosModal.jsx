@@ -81,7 +81,7 @@ function VehiculoModal({ isOpen, onClose, vehiculoId, darkMode }) {
   };
 
   const handleGeneratePDF = async () => {
-    generateFichaPDF('vehiculo', vehiculo, documentos, formatDate);
+    generateFichaPDF('vehiculo', vehiculo, documentos);
   };
   
   const formatDate = (dateString) => {

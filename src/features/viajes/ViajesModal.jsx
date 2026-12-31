@@ -6,6 +6,8 @@ import { conductoresService } from '../../services/ConductoresService';
 import { vehiculosService } from '../../services/VehiculosService';
 import { viajesDocumentosService } from '../../services/ViajesDocumentosService';
 import { FaDownload, FaFileAlt, FaRoute, FaUser, FaCar } from 'react-icons/fa';
+import Estado from '../../components/common/Estado';
+import { fecha, estadoViaje } from '../../utils/formato';
 import { generateFichaPDF } from '../../utils/pdfGenerator';
 import { descargarDocumento } from '../../utils/descargarDocumento';
 
@@ -76,27 +78,10 @@ function ViajeModal({ isOpen, onClose, viajeId, darkMode }) {
   }, [isOpen, viajeId]);
 
   const handleGeneratePDF = async () => {
-    generateFichaPDF('viaje', viaje, documentos, formatDate);
+    generateFichaPDF('viaje', viaje, documentos, { conductor, vehiculo });
   };
 
-  const formatDate = (dateString) => {
-    if (!dateString) return 'N/A';
-    
-    try {
-      const date = new Date(dateString);
-      if (isNaN(date.getTime())) return 'Fecha inválida';
-      return date.toLocaleDateString('es-AR', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-      });
-    } catch (error) {
-      console.error('Error formatting date:', error);
-      return 'Error en fecha';
-    }
-  };
+  const formatDate = fecha;
 
   return (
     <Modal 
@@ -129,15 +114,7 @@ function ViajeModal({ isOpen, onClose, viajeId, darkMode }) {
               </div>
               <div className="text-center">
                 <p className="text-sm text-gray-500 dark:text-gray-400">Estado</p>
-                <span className={`px-2 py-1 rounded text-sm ${
-                  (viaje.estado === 'Completado') 
-                    ? 'bg-green-100 text-green-800' 
-                    : (viaje.estado === 'En progreso')
-                      ? 'bg-yellow-100 text-yellow-800'
-                      : 'bg-blue-100 text-blue-800'
-                }`}>
-                  {viaje.estado || 'N/A'}
-                </span>
+                <Estado valor={estadoViaje(viaje)} />
               </div>
             </div>
           </div>

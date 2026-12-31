@@ -1,4 +1,4 @@
-import { FaEdit, FaPlus, FaSearch, FaTrash } from 'react-icons/fa';
+import { FaEdit, FaFileInvoiceDollar, FaPlus, FaSearch, FaTrash } from 'react-icons/fa';
 import DataTable from '../components/common/DataTable';
 import { Pagination } from '../components/common/Paginacion';
 import { useEffect, useState } from 'react';
@@ -6,6 +6,9 @@ import { useTheme } from '../context/ThemeContext';
 import { useNotification } from '../context/NotificationContext';
 import Modal from '../components/Modal';
 import { clientesService, CONDICIONES_IVA } from '../services/ClientesService';
+import { SkeletonTabla } from '../components/common/Skeleton';
+import FacturarClienteModal from '../features/facturacion/FacturarClienteModal';
+import { codigoCliente } from '../utils/formato';
 
 const VACIO = {
   razon_social: '', nombre_comercial: '', cuit: '', condicion_iva: 1, domicilio: '',
@@ -28,6 +31,7 @@ export default function Clientes() {
   const [paginaActual, setPaginaActual] = useState(1);
   const [form, setForm] = useState(null); // null = modal cerrado
   const [guardando, setGuardando] = useState(false);
+  const [aFacturar, setAFacturar] = useState(null);
 
   const cargar = async () => {
     try {
@@ -79,7 +83,7 @@ export default function Clientes() {
 
   const texto = busqueda.toLowerCase();
   const visibles = clientes.filter((c) =>
-    [c.razon_social, c.nombre_comercial, c.cuit].some((v) => v?.toLowerCase().includes(texto)));
+    [c.razon_social, c.nombre_comercial, c.cuit, codigoCliente(c.id)].some((v) => v?.toLowerCase().includes(texto)));
 
   const totalPaginas = Math.max(1, Math.ceil(visibles.length / POR_PAGINA));
   const pagina = Math.min(paginaActual, totalPaginas);
@@ -87,6 +91,7 @@ export default function Clientes() {
 
   const filas = visibles.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA).map((c) => ({
     id: c.id,
+    codigo: codigoCliente(c.id),
     razon_social: c.razon_social + (c.activo ? '' : ' (inactivo)'),
     cuit: c.cuit,
     condicion: CONDICIONES_IVA[c.condicion_iva],
@@ -94,6 +99,10 @@ export default function Clientes() {
     original: c,
     acciones: (
       <div className="flex items-center space-x-2">
+        <button type="button" onClick={(e) => { e.stopPropagation(); setAFacturar(c); }}
+          className="flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-medium bg-blue-600 text-white hover:bg-blue-700">
+          <FaFileInvoiceDollar /> Facturar
+        </button>
         <button type="button" title="Editar" aria-label="Editar" onClick={(e) => { e.stopPropagation(); setForm(c); }} className={icono}>
           <FaEdit size={16} />
         </button>
@@ -134,13 +143,14 @@ export default function Clientes() {
 
       <div className={`rounded-lg overflow-hidden mb-6 shadow-md ${darkMode ? 'bg-gray-800' : 'bg-white'}`}>
         {cargando ? (
-          <p className="p-4 flex justify-center">Cargando...</p>
+          <SkeletonTabla />
         ) : !filas.length ? (
           <p className="p-4 text-center">No hay clientes para mostrar.</p>
         ) : (
           <>
             <DataTable
               columns={[
+                { header: 'Código', accessor: 'codigo' },
                 { header: 'Razón social', accessor: 'razon_social' },
                 { header: 'CUIT', accessor: 'cuit' },
                 { header: 'Condición IVA', accessor: 'condicion' },
@@ -155,6 +165,8 @@ export default function Clientes() {
           </>
         )}
       </div>
+
+      {aFacturar && <FacturarClienteModal cliente={aFacturar} onClose={() => setAFacturar(null)} />}
 
       {form && (
         <Modal isOpen onClose={() => setForm(null)} title={form.id ? 'Editar cliente' : 'Nuevo cliente'} darkMode={darkMode}>

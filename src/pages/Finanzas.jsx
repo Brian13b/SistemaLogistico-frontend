@@ -1,3 +1,4 @@
+import { SkeletonTabla } from '../components/common/Skeleton';
 import { useState, useEffect, useMemo } from 'react';
 import { useTheme } from '../context/ThemeContext';
 import { finanzasService } from '../services/finanzasService';
@@ -227,7 +228,7 @@ export default function Finanzas() {
 
       <div className={`rounded-lg ${darkMode ? 'bg-gray-800' : 'bg-white'} overflow-hidden mb-6 shadow-md`}>
         {loading ? (
-          <p className="p-8 text-center text-gray-500">Cargando movimientos...</p>
+          <SkeletonTabla />
         ) : error ? (
           <p className="p-8 text-center text-red-500">{error}</p>
         ) : (

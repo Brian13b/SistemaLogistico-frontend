@@ -8,6 +8,8 @@ import { FaPlus, FaEdit, FaEye, FaFile, FaSearch, FaTimes, FaFilter } from 'reac
 import { useTableControls } from '../../hooks/useTableControls';
 import { Pagination } from '../../components/common/Paginacion';
 import { AdvancedFilters } from '../../components/common/FiltrosAvanzados';
+import Estado from '../../components/common/Estado';
+import { SkeletonTabla } from '../../components/common/Skeleton';
 import { useTheme } from '../../context/ThemeContext';
 
 function Conductores() {
@@ -213,9 +215,7 @@ function Conductores() {
       {/* Tabla de datos */}
       <div className={`rounded-lg ${darkMode ? 'bg-gray-800' : 'bg-white'} overflow-hidden mb-6 shadow-md`}>
         {loading ? (
-          <div className="p-4 flex justify-center">
-            <p>Cargando...</p>
-          </div>
+          <SkeletonTabla />
         ) : error ? (
           <div className="p-4 text-red-500">
             <p>{error}</p>
@@ -229,7 +229,7 @@ function Conductores() {
                 { header: 'DNI', accessor: 'dni' },
                 { header: 'Nombre y Apellido', accessor: 'nombre' },
                 { header: 'Teléfono', accessor: 'telefono' },
-                { header: 'Estado', accessor: 'estado' },
+                { header: 'Estado', accessor: 'estado', cell: (v) => <Estado valor={v} /> },
                 { header: 'Acciones', accessor: 'acciones' }
               ]}
               data={currentConductores}
